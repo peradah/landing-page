@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Pastoral Editorial (Tri Datu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+  :root { --canvas: #efecec; --canvas-ink: #6d6263; --canvas-ink-strong: #120505; }
+  :root {
+    --taste-ground: #ffffff;
+    --taste-surface: #fdf9f9;
+    --taste-ink: #120505;
+    --taste-ink-soft: #6d6263;
+    --taste-line: #e8dedf;
+    --taste-accent: #c81920;
+    --taste-accent-deep: #ac191e;
+    --taste-blush: #f5d8da;
+    --taste-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --taste-serif: 'Cormorant Garamond', Georgia, serif;
+    --taste-radius: 16px;
+    --taste-ease: cubic-bezier(.22, 1, .36, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · PASTORAL EDITORIAL (TRI DATU)
+Source:   3 layout references (source.png, 1668×640) + Tri Datu emblem palette (#ea1d25, #000000, #fdf9f9) · captured 2026-12-14 · source.png is the reference: not committed, remove it before sharing
+Feels:    airy, dignified and editorial; pure white breathing room, obsidian ink and Tri Datu crimson accents over calm dawn horizons
+Rules:    - Display pairs serif 400 at 56/60 (-0.025em) with geometric sans 400 at 48/56 (-0.02em) and italic #ac191e emphasis
+          - Pure #ffffff ground covers 65%+ of the page with #fdf9f9 surfaces, #120505 ink, #6d6263 body and #c81920 primary pill
+          - Painterly crimson-blush dawn horizons bleed edge-to-edge and melt cleanly into #ffffff over 20% of the hero height
+          - Pill actions use 999px radius at 44px height; cards use 16px radius, 1px #e8dedf hairlines and 12px image frames
+          - Sections sit 112px apart (3x inner gaps) with a centered 55% hero column and 1:1:1 editorial grids below
+Swaps:    Cormorant Garamond + Plus Jakarta Sans (open-licence editorial serif and geometric sans matching reference proportions)
+Avoid:    heavy card shadows, dark-mode bands, clashing neon hues outside Tri Datu (red/black/white), cramped dense blocks
+-->
+
+<template id="source" data-name="Source · three visual references" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 20px; }
+    img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--taste-line); }
+    .meta { margin-top: 12px; display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <img src="source.png" alt="Composite of three layout references: painterly horizon hero, nature editorial cards, and sunrise landing page">
+    <div class="meta">
+      <span>1668×640 layout references + Tri Datu emblem palette</span>
+      <span>Reference only · not committed</span>
+    </div>
+  </div>
+</template>
+
+<template id="palette" data-name="Palette · Tri Datu white, obsidian black and crimson" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 112px; border-radius: 12px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+    .keys i { display: block; width: 18px; height: 18px; border-radius: 5px; margin-bottom: 8px; outline: 1px solid rgba(18,5,5,.14); }
+    .hex { font-weight: 600; font-size: 13px; letter-spacing: -0.01em; }
+    .role { color: var(--taste-ink-soft); font-size: 12px; line-height: 17px; margin-top: 2px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:54;background:#ffffff"></div>
+      <div style="flex:13;background:#fdf9f9"></div>
+      <div style="flex:8;background:#f5d8da"></div>
+      <div style="flex:7;background:#ea1d25"></div>
+      <div style="flex:6;background:#ac191e"></div>
+      <div style="flex:6;background:#6d6263"></div>
+      <div style="flex:6;background:#120505"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#ffffff"></i><div class="hex">#ffffff</div><div class="role">ground · 54% · Siwa white air</div></div>
+      <div><i style="background:#fdf9f9"></i><div class="hex">#fdf9f9</div><div class="role">surface · 13% · porcelain cards</div></div>
+      <div><i style="background:#f5d8da"></i><div class="hex">#f5d8da</div><div class="role">blush · 8% · dawn wash, badges</div></div>
+      <div><i style="background:#ea1d25"></i><div class="hex">#ea1d25</div><div class="role">emblem red · 7% · Brahma mark</div></div>
+      <div><i style="background:#c81920"></i><div class="hex">#c81920</div><div class="role">accent · primary crimson pill</div></div>
+      <div><i style="background:#ac191e"></i><div class="hex">#ac191e</div><div class="role">deep red · italic type &amp; hover</div></div>
+      <div><i style="background:#6d6263"></i><div class="hex">#6d6263</div><div class="role">ink soft · 6% · body, captions</div></div>
+      <div><i style="background:#120505"></i><div class="hex">#120505</div><div class="role">obsidian · 6% · Wisnu ink &amp; pill</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · editorial serif paired with geometric sans" data-w="660">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    .fam { display: grid; gap: 14px; align-content: start; }
+    .fam + .fam { border-left: 1px solid var(--taste-line); padding-left: 28px; }
+    .aa { font-size: 92px; line-height: .85; letter-spacing: -0.03em; font-weight: 400; }
+    .serif { font-family: var(--taste-serif); }
+    .set { font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-word; }
+    .weights { border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--taste-line); font-size: 19px; }
+    .weights span { font-family: var(--taste-sans); font-size: 11px; color: var(--taste-ink-soft); }
+    .swap { font-size: 12px; color: var(--taste-ink-soft); line-height: 17px; }
+  </style>
+  <div class="wrap">
+    <div class="fam">
+      <div class="aa serif">Aa</div>
+      <div class="set serif">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <div class="weights serif">
+        <div style="font-weight:400">Quiet horizon <span>400 · display titles</span></div>
+        <div style="font-weight:500;font-style:italic;color:var(--taste-accent-deep)">Living spirit <span>500i · crimson emphasis</span></div>
+      </div>
+      <div class="swap">Cormorant Garamond · open-licence editorial serif swap</div>
+    </div>
+    <div class="fam">
+      <div class="aa">Aa</div>
+      <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <div class="weights">
+        <div style="font-weight:400">Natural clarity <span>400 · hero &amp; body</span></div>
+        <div style="font-weight:500">Natural clarity <span>500 · nav &amp; pills</span></div>
+        <div style="font-weight:600">Natural clarity <span>600 · card titles</span></div>
+      </div>
+      <div class="swap">Plus Jakarta Sans · open-licence geometric sans swap</div>
+    </div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · display serif to micro caption" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 224px; align-items: baseline; gap: 24px; padding: 16px 28px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 28px; }
+    .row:last-child { padding-bottom: 28px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row">
+    <span style="font: 400 56px/60px var(--taste-serif); letter-spacing: -0.025em">Dawn Over the Ridge</span>
+    <span class="label">display serif · 400 · 56/60 · -0.025em</span>
+  </div>
+  <div class="row">
+    <span style="font: 400 44px/52px var(--taste-sans); letter-spacing: -0.02em">Built for <em style="color:var(--taste-accent-deep)">bold clarity.</em></span>
+    <span class="label">hero sans · 400 · 44/52 · -0.02em</span>
+  </div>
+  <div class="row">
+    <span style="font: 500 28px/34px var(--taste-sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums">12.4× wider reach</span>
+    <span class="label">section / stat · 500 · 28/34 · -0.02em</span>
+  </div>
+  <div class="row">
+    <span style="font: 600 18px/24px var(--taste-sans); letter-spacing: -0.015em">Coastal Trail Pavilion</span>
+    <span class="label">card title · 600 · 18/24 · -0.015em</span>
+  </div>
+  <div class="row">
+    <span style="font: 400 15px/24px var(--taste-sans); color: var(--taste-ink-soft)">Calm layouts pair crimson-blush dawn horizons with obsidian ink and generous margin.</span>
+    <span class="label">body · 400 · 15/24 · 0</span>
+  </div>
+  <div class="row">
+    <span style="font: 500 12px/16px var(--taste-sans); letter-spacing: 0.02em; color: var(--taste-accent-deep)">UPDATED EVERY SEASON · 11 REGIONS</span>
+    <span class="label">eyebrow · 500 · 12/16 · +0.02em</span>
+  </div>
+</template>
+
+<template id="signature" data-name="Signature · crimson-dawn horizon melting into white ground" data-w="960">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); overflow: hidden; }
+    .stage { position: relative; height: 560px; background: #ffffff; overflow: hidden; }
+    .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .nav { position: relative; z-index: 4; width: fit-content; margin: 28px auto 0; padding: 6px 6px 6px 20px;
+           display: flex; align-items: center; gap: 28px; background: rgba(255,255,255,.95);
+           border: 1px solid rgba(18,5,5,.08); border-radius: 999px;
+           box-shadow: 0 12px 32px rgba(18,5,5,.08), 0 2px 6px rgba(18,5,5,.04); }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 16px; letter-spacing: -0.02em; }
+    .mark { width: 22px; height: 22px; border-radius: 999px; background: #120505; border: 2px solid #ea1d25; display: grid; place-items: center; }
+    .cta { font: 500 13px/1 var(--taste-sans); color: #fff; background: var(--taste-accent); border: 0; border-radius: 999px; padding: 12px 20px; cursor: pointer; }
+    .cta:hover { background: var(--taste-accent-deep); }
+    .cta:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .copy { position: relative; z-index: 3; text-align: center; max-width: 560px; margin: 92px auto 0; padding: 0 24px; }
+    h1 { margin: 0; font: 400 48px/56px var(--taste-sans); letter-spacing: -0.025em; color: var(--taste-ink); }
+    h1 em { font-style: italic; color: var(--taste-accent-deep); font-family: var(--taste-serif); font-size: 56px; font-weight: 500; }
+    p { margin: 16px auto 0; max-width: 410px; font: 400 15px/23px var(--taste-sans); color: var(--taste-ink-soft); }
+    .tile { position: absolute; z-index: 2; border-radius: 14px; border: 1px solid rgba(255,255,255,.52);
+            background: linear-gradient(145deg, rgba(255,255,255,.26), rgba(255,255,255,.07));
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .t1 { left: 24px; bottom: 118px; width: 68px; height: 68px; }
+    .t2 { left: 102px; bottom: 118px; width: 68px; height: 68px; }
+    .t3 { left: 62px; bottom: 42px; width: 68px; height: 68px; }
+    .t4 { right: 24px; bottom: 114px; width: 72px; height: 72px; }
+    .t5 { right: 106px; bottom: 42px; width: 72px; height: 72px; }
+    .t6 { right: 24px; bottom: 34px; width: 72px; height: 72px; }
+  </style>
+  <div class="stage">
+    <svg class="scene" viewBox="0 0 960 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="cloudL" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f9d8d9"/>
+          <stop offset="55%" stop-color="#eb9ea2"/>
+          <stop offset="100%" stop-color="#d4adaf"/>
+        </linearGradient>
+        <linearGradient id="cloudR" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f9d8d9"/>
+          <stop offset="55%" stop-color="#e89498"/>
+          <stop offset="100%" stop-color="#cbb2b5"/>
+        </linearGradient>
+        <linearGradient id="mtnFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8b7a7c"/>
+          <stop offset="100%" stop-color="#c9b4b6"/>
+        </linearGradient>
+        <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#483b3d"/>
+          <stop offset="100%" stop-color="#2c2022"/>
+        </linearGradient>
+        <linearGradient id="lake" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f4c5c7"/>
+          <stop offset="48%" stop-color="#e6cfd2"/>
+          <stop offset="100%" stop-color="#9e8e91"/>
+        </linearGradient>
+        <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a191b"/>
+          <stop offset="55%" stop-color="#1f0d0e"/>
+          <stop offset="100%" stop-color="#120505"/>
+        </linearGradient>
+      </defs>
+      <g opacity=".86">
+        <path d="M-20 120 C15 62, 85 52, 128 84 C162 66, 214 82, 224 116 C258 112, 294 128, 314 142 L-20 146 Z" fill="url(#cloudL)"/>
+        <path d="M700 138 C735 110, 780 96, 822 104 C854 66, 922 60, 980 96 L980 156 L680 150 Z" fill="url(#cloudR)"/>
+      </g>
+      <path d="M0 402 L145 352 L285 382 L430 416 L585 370 L710 340 L842 290 L960 326 L960 560 L0 560 Z" fill="url(#mtnFar)"/>
+      <path d="M842 290 L895 335 L825 352 L772 342 Z" fill="#eb6065" opacity=".45"/>
+      <path d="M0 422 L190 388 L380 434 L540 428 L720 378 L960 358 L960 560 L0 560 Z" fill="url(#mtnMid)" opacity=".92"/>
+      <path d="M180 442 Q470 422 760 446 L960 500 L960 560 L120 560 Z" fill="url(#lake)"/>
+      <ellipse cx="445" cy="484" rx="170" ry="18" fill="#fdf9f9" opacity=".6"/>
+      <ellipse cx="640" cy="516" rx="150" ry="14" fill="#eb6065" opacity=".22"/>
+      <path d="M-10 412 C95 415, 220 465, 360 510 C455 538, 535 552, 620 560 L-10 560 Z" fill="url(#meadow)"/>
+      <path d="M675 560 C745 524, 835 492, 970 470 L970 560 Z" fill="url(#meadow)"/>
+    </svg>
+
+    <div class="nav">
+      <div class="brand">
+        <span class="mark"><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="3" fill="#fdf9f9"/></svg></span>
+        <span>solstice</span>
+      </div>
+      <button type="button" class="cta">Explore guide</button>
+    </div>
+
+    <div class="copy">
+      <h1>Cultivate steadfast clarity for every <em>living horizon.</em></h1>
+      <p>Tri Datu crimson, obsidian ink and pure white air balanced over a calm painterly dawn ridge.</p>
+    </div>
+
+    <div class="tile t1"></div><div class="tile t2"></div><div class="tile t3"></div>
+    <div class="tile t4"></div><div class="tile t5"></div><div class="tile t6"></div>
+  </div>
+</template>
+
+<template id="pill-nav" data-name="Navigation · floating pill bar and editorial header" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 28px; display: grid; gap: 22px; }
+    .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 20px;
+           background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: 999px;
+           box-shadow: 0 10px 28px rgba(18,5,5,.06); }
+    .links { display: flex; gap: 20px; font-size: 13px; font-weight: 500; }
+    .links a { color: var(--taste-ink-soft); text-decoration: none; padding: 6px 8px; border-radius: 999px; transition: color 150ms var(--taste-ease), background 150ms var(--taste-ease); }
+    .links a:hover, .links a.is-active { color: var(--taste-ink); background: var(--taste-surface); }
+    .links a:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .brand { font-family: var(--taste-serif); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .btn { font: 500 13px/1 var(--taste-sans); color: #fff; background: var(--taste-accent); border: 0; border-radius: 999px; padding: 11px 18px; cursor: pointer; transition: background 150ms var(--taste-ease); }
+    .btn:hover { background: var(--taste-accent-deep); }
+    .btn:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: 14px; }
+    .ink-btn { font: 500 13px/1 var(--taste-sans); color: #fff; background: var(--taste-ink); border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; }
+    .ink-btn:hover { background: #300c0e; }
+    .ink-btn:focus-visible { outline: 2px solid var(--taste-ink); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .links a, .btn { transition: none; } }
+  </style>
+  <div class="wrap">
+    <nav class="bar" aria-label="Floating pill navigation">
+      <div class="brand">Tri Datu</div>
+      <div class="links">
+        <a href="#overview" class="is-active">Overview</a>
+        <a href="#chapters">Chapters</a>
+        <a href="#journal">Journal</a>
+        <a href="#contact">Contact</a>
+      </div>
+      <button type="button" class="btn">Join chapter</button>
+    </nav>
+    <nav class="top" aria-label="Full-width editorial bar">
+      <div class="links">
+        <a href="#routes">Routes</a>
+        <a href="#guides">Guides</a>
+        <a href="#archive">Archive</a>
+      </div>
+      <div class="brand">Highland</div>
+      <button type="button" class="ink-btn">Schedule visit</button>
+    </nav>
+  </div>
+</template>
+
+<template id="buttons" data-name="Button · Tri Datu pill actions, every state" data-w="660">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 16px 20px; padding: 28px; align-items: center; }
+    .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--taste-ink-soft); }
+    button { font: 500 13px/1 var(--taste-sans); border: 0; border-radius: 999px; height: 42px; padding: 0 20px; cursor: pointer;
+             display: inline-flex; align-items: center; gap: 10px;
+             transition: transform 160ms var(--taste-ease), background-color 160ms, border-color 160ms; }
+    .crimson { color: #fff; background: var(--taste-accent); }
+    .crimson:hover, .crimson.is-hover { background: var(--taste-accent-deep); }
+    .ink { color: #fff; background: var(--taste-ink); }
+    .ink:hover, .ink.is-hover { background: #300c0e; }
+    .arrow { color: var(--taste-ink); background: var(--taste-ground); border: 1px solid var(--taste-line); padding: 0 18px 0 6px; }
+    .arrow:hover, .arrow.is-hover { border-color: #d4adaf; background: var(--taste-surface); }
+    .dot { width: 30px; height: 30px; border-radius: 50%; background: var(--taste-ink); color: #fff; display: grid; place-items: center; font-size: 14px; }
+    .ghost { color: var(--taste-ink); background: transparent; border: 1px solid var(--taste-line); }
+    .ghost:hover, .ghost.is-hover { background: var(--taste-surface); border-color: #d4adaf; }
+    button:active, button.is-press { transform: scale(.97); }
+    button:focus-visible, button.is-focus { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="lbl">rest</span><span class="lbl">hover</span><span class="lbl">press</span><span class="lbl">focus</span>
+    <button type="button" class="crimson">Start now</button><button type="button" class="crimson is-hover">Start now</button><button type="button" class="crimson is-press">Start now</button><button type="button" class="crimson is-focus">Start now</button>
+    <button type="button" class="ink">Read story</button><button type="button" class="ink is-hover">Read story</button><button type="button" class="ink is-press">Read story</button><button type="button" class="ink is-focus">Read story</button>
+    <button type="button" class="arrow"><span class="dot">→</span>Begin walk</button><button type="button" class="arrow is-hover"><span class="dot">→</span>Begin walk</button><button type="button" class="arrow is-press"><span class="dot">→</span>Begin walk</button><button type="button" class="arrow is-focus"><span class="dot">→</span>Begin walk</button>
+    <button type="button" class="ghost">Learn more</button><button type="button" class="ghost is-hover">Learn more</button><button type="button" class="ghost is-press">Learn more</button><button type="button" class="ghost is-focus">Learn more</button>
+  </div>
+</template>
+
+<template id="editorial-card" data-name="Card · framed landscape tile with badge and hairline" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 28px; }
+    .card { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 12px; display: grid; gap: 14px; transition: border-color 180ms var(--taste-ease), transform 220ms var(--taste-ease); }
+    .card:hover { border-color: #d4adaf; transform: translateY(-2px); }
+    .media { position: relative; height: 158px; border-radius: 12px; overflow: hidden; }
+    .media svg { width: 100%; height: 100%; display: block; }
+    .badge { position: absolute; top: 10px; right: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.94); font-size: 11px; font-weight: 600; color: var(--taste-ink); }
+    .rating { position: absolute; left: 10px; bottom: 10px; padding: 4px 9px; border-radius: 999px; background: rgba(18,5,5,.72); color: #fff; font-size: 11px; font-weight: 500; backdrop-filter: blur(6px); }
+    .body { padding: 0 6px; display: grid; gap: 6px; }
+    h3 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0; font-size: 13px; line-height: 19px; color: var(--taste-ink-soft); }
+    .foot { padding: 12px 6px 4px; border-top: 1px solid var(--taste-line); display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+    .foot a { color: var(--taste-ink); text-decoration: none; display: flex; width: 100%; justify-content: space-between; align-items: center; }
+    .foot a:hover { color: var(--taste-accent); }
+    .foot a:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; border-radius: 4px; }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  </style>
+  <div class="row">
+    <article class="card">
+      <div class="media">
+        <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="c1sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f9e2e3"/><stop offset="100%" stop-color="#fdf9f9"/></linearGradient>
+            <linearGradient id="c1hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4e3032"/><stop offset="100%" stop-color="#120505"/></linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#c1sky)"/>
+          <path d="M0 112 Q85 52 175 88 T320 72 L320 180 L0 180 Z" fill="#8b696b"/>
+          <path d="M0 128 Q110 80 220 118 T320 108 L320 180 L0 180 Z" fill="url(#c1hill)"/>
+        </svg>
+        <span class="badge">Highlands</span>
+        <span class="rating">● Crimson Dawn</span>
+      </div>
+      <div class="body">
+        <h3>Sunrise Ridge Sanctuary</h3>
+        <p>Guided morning walks through terraced hills overlooking calm coastal valleys.</p>
+      </div>
+      <div class="foot"><a href="#card-1"><span>View itinerary</span><span>→</span></a></div>
+    </article>
+    <article class="card">
+      <div class="media">
+        <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="c2sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f9d8d9"/><stop offset="60%" stop-color="#eb8f94"/><stop offset="100%" stop-color="#d4adaf"/></linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#c2sky)"/>
+          <path d="M0 116 Q105 84 205 104 T320 90 L320 180 L0 180 Z" fill="#6d6263"/>
+          <path d="M0 136 Q135 126 320 138 L320 180 L0 180 Z" fill="#300c0e"/>
+        </svg>
+        <span class="badge">Coastal Bay</span>
+        <span class="rating">● Tri Datu</span>
+      </div>
+      <div class="body">
+        <h3>Crimson Inlet Gathering</h3>
+        <p>Open-air community study sessions beside calm dawn waters and hillside pavilions.</p>
+      </div>
+      <div class="foot"><a href="#card-2"><span>View itinerary</span><span>→</span></a></div>
+    </article>
+  </div>
+</template>
+
+<template id="metrics" data-name="Metrics · tabular stats and three-column principles" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 36px 32px; display: grid; gap: 36px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .num { font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .sub { margin-top: 6px; font-size: 12px; color: var(--taste-ink-soft); }
+    .heading { font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.02em; margin: 0; }
+    .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 24px; border-top: 1px solid var(--taste-line); }
+    .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--taste-surface); border: 1px solid var(--taste-line); display: grid; place-items: center; margin-bottom: 12px; color: var(--taste-accent); }
+    h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+    p { margin: 0; font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="stats">
+      <div><div class="num">11</div><div class="sub">Active regional chapters</div></div>
+      <div><div class="num">48%</div><div class="sub">Annual youth participation growth</div></div>
+      <div><div class="num">5.2×</div><div class="sub">More cross-community initiatives</div></div>
+    </div>
+    <h3 class="heading">Structured to endure. Grounded in service.</h3>
+    <div class="cols">
+      <div>
+        <div class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12 L6 7 L9 10 L14 4"/><path d="M10 4 H14 V8"/></svg></div>
+        <h4>Steadfast character</h4>
+        <p>Consistent mentorship rooted in discipline, empathy and quiet accountability.</p>
+      </div>
+      <div>
+        <div class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><path d="M8 5 V8 L10.2 9.5"/></svg></div>
+        <h4>Open collaboration</h4>
+        <p>Working alongside civic groups, educators and youth collectives across districts.</p>
+      </div>
+      <div>
+        <div class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="10" height="10" rx="2.5"/><path d="M6 8 H10"/></svg></div>
+        <h4>Practical impact</h4>
+        <p>Turning seasonal dialogue into tangible neighborhood care and lasting initiatives.</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="motion-glass" data-name="Motion · atmospheric rise and glass tile drift" data-w="540" data-h="260">
+  <style>
+    :host { display: block; position: relative; height: 100%; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); overflow: hidden; }
+    .canvas { position: relative; box-sizing: border-box; height: 100%; padding: 36px; display: grid; align-content: center; gap: 10px;
+              background: linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #f8dfe0 82%, #d4adaf 100%); }
+    .eyebrow, .title, .tile { transition: opacity 640ms var(--taste-ease), transform 640ms var(--taste-ease); }
+    .eyebrow { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--taste-accent); opacity: 0; transform: translateY(10px); }
+    .title { font: 400 32px/36px var(--taste-serif); opacity: 0; transform: translateY(14px); transition-delay: 80ms; }
+    .tile { position: absolute; right: 32px; bottom: 26px; width: 64px; height: 64px; border-radius: 14px;
+            border: 1px solid rgba(255,255,255,.78); background: rgba(255,255,255,.35); backdrop-filter: blur(8px);
+            opacity: 0; transform: translateY(16px) scale(.96); transition-delay: 160ms; }
+    .on .eyebrow, .on .title, .on .tile { opacity: 1; transform: none; }
+    .pause { position: absolute; right: 14px; top: 14px; font: 500 11px var(--taste-sans); background: rgba(255,255,255,.9);
+             border: 1px solid var(--taste-line); border-radius: 999px; padding: 5px 12px; color: var(--taste-ink-soft); cursor: pointer; }
+    .pause:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .eyebrow, .title, .tile { transition: none; opacity: 1; transform: none; } }
+  </style>
+  <div class="canvas">
+    <div class="eyebrow">Seasonal Assembly</div>
+    <div class="title">Unfolding with calm momentum</div>
+    <div class="tile" aria-hidden="true"></div>
+  </div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('motion-glass', (root) => {
+    const box = root.querySelector('.canvas'), btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { box.classList.add('on'); btn.hidden = true; return }
+    let on = false, paused = false
+    const tick = () => { if (paused) return; on = !on; box.classList.toggle('on', on) }
+    tick()
+    const id = setInterval(tick, 2200)
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    return () => clearInterval(id)
+  })
+</script>
+
+<template id="application" data-name="Application · community assembly registration card" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .card { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); overflow: hidden; }
+    .banner { height: 76px; padding: 18px 24px; display: flex; justify-content: space-between; align-items: flex-end;
+              background: linear-gradient(120deg, #120505 0%, #691114 54%, #c81920 100%); }
+    .pill { font-size: 11px; font-weight: 600; background: rgba(255,255,255,.94); padding: 5px 11px; border-radius: 999px; color: var(--taste-ink); }
+    .content { padding: 24px; display: grid; gap: 18px; }
+    h3 { margin: 0; font: 400 28px/32px var(--taste-serif); letter-spacing: -0.02em; }
+    .lead { margin: 6px 0 0; font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: grid; gap: 6px; font-size: 12px; font-weight: 500; color: var(--taste-ink-soft); }
+    input, select { font: 400 13px/1 var(--taste-sans); height: 40px; padding: 0 12px; border: 1px solid var(--taste-line);
+                    border-radius: 10px; background: var(--taste-surface); color: var(--taste-ink); }
+    input:focus-visible, select:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 1px; background: #fff; }
+    .actions { display: flex; justify-content: space-between; align-items: center; padding-top: 6px; }
+    .note { font-size: 12px; color: var(--taste-ink-soft); }
+    .submit { font: 500 13px/1 var(--taste-sans); height: 42px; padding: 0 22px; border: 0; border-radius: 999px;
+              background: var(--taste-accent); color: #fff; cursor: pointer; transition: background 160ms var(--taste-ease); }
+    .submit:hover { background: var(--taste-accent-deep); }
+    .submit:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .submit { transition: none; } }
+  </style>
+  <div class="wrap">
+    <form class="card" onsubmit="return false">
+      <div class="banner">
+        <span class="pill">Open Registration</span>
+        <span class="pill">Saturday · 08:00 WITA</span>
+      </div>
+      <div class="content">
+        <div>
+          <h3>Regional Youth Leadership Forum</h3>
+          <p class="lead">Reserve a seat for our seasonal dialogue on character, service and collective civic action.</p>
+        </div>
+        <div class="fields">
+          <label>Full name<input type="text" value="Ni Putu Widya" aria-label="Full name"></label>
+          <label>District<select aria-label="District"><option>Mamuju</option><option>Kalukku</option><option>Simboro</option></select></label>
+        </div>
+        <div class="actions">
+          <span class="note">Free admission · 42 seats left</span>
+          <button type="submit" class="submit">Confirm seat</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</template>
+</body>
+</html>
