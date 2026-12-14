@@ -78,12 +78,12 @@ export interface SocialItem {
 }
 
 export const NAV_LINKS = [
-  { href: "#profil", label: "Profil" },
-  { href: "#pengurus", label: "Pengurus" },
-  { href: "#program", label: "Program" },
-  { href: "#berita", label: "Berita & Agenda" },
-  { href: "#dokumentasi", label: "Dokumentasi" },
-  { href: "#kontak", label: "Kontak" },
+  { href: "/profil", label: "Profil" },
+  { href: "/pengurus", label: "Pengurus" },
+  { href: "/#program", label: "Program" },
+  { href: "/#berita", label: "Berita & Agenda" },
+  { href: "/#dokumentasi", label: "Dokumentasi" },
+  { href: "/#kontak", label: "Kontak" },
 ] as const
 
 export const BERAKSI_ITEMS: BeraksiItem[] = [

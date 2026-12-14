@@ -1,22 +1,21 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   Clock,
-  Compass,
-  Layers,
   Mail,
   MapPin,
-  Menu,
   Phone,
 } from "lucide-react"
 
 import { BeraksiRope } from "@/components/peradah/beraksi-rope"
+import { SiteFooter } from "@/components/peradah/site-footer"
+import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -45,32 +44,19 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import {
   AGENDAS,
   BERAKSI_ITEMS,
   DISTRICTS,
   GALLERY,
-  MEMBERS,
   METRICS,
-  NAV_LINKS,
   NEWS,
-  PHILOSOPHY,
   PROGRAMS,
   PURPOSES,
   SOCIAL_LINKS,
   type GalleryFilterKey,
-  type OrgGroupKey,
-  type PhilosophyKey,
   type ProgramFilterKey,
 } from "@/lib/peradah-data"
 import { cn } from "@/lib/utils"
@@ -121,10 +107,6 @@ function SocialIcon({ id }: { id: string }) {
 }
 
 export function PeradahLandingPage() {
-  const [scrolled, setScrolled] = React.useState(false)
-  const [mobileOpen, setMobileOpen] = React.useState(false)
-  const [philTab, setPhilTab] = React.useState<PhilosophyKey>("nayakarana")
-  const [orgTab, setOrgTab] = React.useState<OrgGroupKey>("harian")
   const [progFilter, setProgFilter] = React.useState<ProgramFilterKey>("all")
   const [galleryFilter, setGalleryFilter] = React.useState<GalleryFilterKey>("all")
   const [modalData, setModalData] = React.useState<ModalPayload | null>(null)
@@ -142,13 +124,6 @@ export function PeradahLandingPage() {
   const nameInputRef = React.useRef<HTMLInputElement>(null)
   const heroRef = React.useRef<HTMLElement>(null)
   const heroBgRef = React.useRef<HTMLImageElement>(null)
-
-  React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
 
   React.useEffect(() => {
     const hero = heroRef.current
@@ -285,118 +260,7 @@ export function PeradahLandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="pointer-events-none fixed inset-x-0 top-5 z-40 flex justify-center px-4">
-        <nav
-          aria-label="Navigasi utama"
-          className={cn(
-            "pointer-events-auto flex w-full max-w-[920px] items-center justify-between gap-4 rounded-full border border-border/80 bg-background/92 py-1.5 pr-1.5 pl-4 backdrop-blur-md transition-shadow duration-200",
-            scrolled
-              ? "shadow-[0_16px_38px_rgba(18,5,5,0.09)]"
-              : "shadow-[0_12px_32px_rgba(18,5,5,0.06)]"
-          )}
-        >
-          <a href="#beranda" className="inline-flex items-center gap-2.5 whitespace-nowrap">
-            <img
-              src="/assets/logo-peradah.png"
-              alt="Logo Peradah Indonesia"
-              className="size-9 rounded-full object-contain"
-            />
-            <span className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold tracking-tight text-foreground">
-                Peradah Mamuju
-              </span>
-              <span className="text-[10px] font-semibold tracking-[0.08em] text-primary uppercase">
-                BERAKSI
-              </span>
-            </span>
-          </a>
-
-          <div className="hidden items-center gap-1 md:flex">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="rounded-full px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              render={<a href="#kontak" />}
-              size="lg"
-              className="hidden h-9 rounded-full px-5 text-[13px] md:inline-flex"
-            >
-              Gabung Kader
-            </Button>
-
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-lg"
-                    aria-label="Buka menu navigasi"
-                    className="rounded-full md:hidden"
-                  />
-                }
-              >
-                <Menu />
-              </SheetTrigger>
-              <SheetContent side="right" className="flex flex-col gap-6 p-6">
-                <SheetHeader className="p-0">
-                  <SheetTitle className="flex items-center gap-2.5 font-sans text-base font-semibold">
-                    <img
-                      src="/assets/logo-peradah.png"
-                      alt="Logo Peradah Indonesia"
-                      className="size-8 rounded-full object-contain"
-                    />
-                    Peradah Mamuju
-                  </SheetTitle>
-                </SheetHeader>
-                <div className="flex flex-col gap-1">
-                  {NAV_LINKS.map((link, index) => (
-                    <SheetClose
-                      key={link.href}
-                      render={
-                        <a
-                          href={link.href}
-                          className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
-                        />
-                      }
-                    >
-                      {index + 1}. {link.label}
-                    </SheetClose>
-                  ))}
-                  <SheetClose
-                    render={
-                      <a
-                        href="#sosial"
-                        className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
-                      />
-                    }
-                  >
-                    7. Media Sosial
-                  </SheetClose>
-                </div>
-                <SheetClose
-                  render={
-                    <Button
-                      render={<a href="#kontak" />}
-                      size="lg"
-                      className="h-11 w-full rounded-full"
-                    />
-                  }
-                >
-                  Gabung Bersama Kami
-                </SheetClose>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </nav>
-      </header>
+      <SiteNavbar />
 
       <main id="beranda">
         <section
@@ -428,7 +292,7 @@ export function PeradahLandingPage() {
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Button
-                render={<a href="#profil" />}
+                render={<Link href="/profil" />}
                 size="lg"
                 className="h-11 rounded-full px-6 text-[13px]"
               >
@@ -452,69 +316,50 @@ export function PeradahLandingPage() {
         <BeraksiRope items={BERAKSI_ITEMS} />
 
         <section id="profil" className="pt-20 md:pt-28">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-14 px-5 md:px-7">
+          <div className="mx-auto flex max-w-[1140px] flex-col gap-12 px-5 md:px-7">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="flex flex-col gap-4">
-                <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                  01 · Profil Organisasi
-                </span>
                 <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em] text-foreground">
                   Berakar pada <em className="text-primary italic">Dharma,</em> bertumbuh bersama Mamuju.
                 </h2>
                 <p className="text-[15px] leading-6 text-muted-foreground">
                   <strong className="font-semibold text-foreground">
-                    Dewan Pimpinan Kabupaten (DPK) Peradah Indonesia Kabupaten Mamuju
+                    DPK Peradah Indonesia Kabupaten Mamuju
                   </strong>{" "}
-                  merupakan wadah resmi berhimpunnya pemuda-pemudi Hindu di Kabupaten Mamuju, Sulawesi Barat. Kami hadir sebagai ruang kaderisasi, kepemimpinan, pelayanan umat, sekaligus penggerak karya nyata bagi kemajuan daerah.
-                </p>
-                <p className="text-[15px] leading-6 text-muted-foreground">
-                  Dengan mengusung semangat{" "}
-                  <strong className="font-semibold text-foreground">BERAKSI</strong>, Peradah Mamuju mempertemukan kearifan tradisi Hindu dengan energi kolaborasi generasi masa kini — memastikan pemuda Hindu turut merawat harmoni, budaya, lingkungan, dan kemandirian ekonomi masyarakat.
+                  merupakan wadah resmi berhimpunnya pemuda-pemudi Hindu di Sulawesi Barat — ruang kaderisasi, pelayanan umat, dan kolaborasi nyata untuk harmoni daerah.
                 </p>
 
-                <Separator className="my-2" />
-
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <div className="flex flex-col gap-2">
-                    <span className="grid size-9 place-items-center rounded-xl border border-border bg-secondary text-primary">
-                      <Compass className="size-4" />
-                    </span>
-                    <h3 className="text-[15px] font-semibold">Visi Pergerakan</h3>
-                    <p className="text-[13.5px] leading-[21px] text-muted-foreground">
-                      Mewujudkan pemuda Hindu Mamuju yang berkarakter dharma, berdaya saing, dan berperan aktif dalam keharmonisan daerah.
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <span className="grid size-9 place-items-center rounded-xl border border-border bg-secondary text-primary">
-                      <Layers className="size-4" />
-                    </span>
-                    <h3 className="text-[15px] font-semibold">Misi Utama</h3>
-                    <p className="text-[13.5px] leading-[21px] text-muted-foreground">
-                      Menguatkan pembinaan kader, literasi spiritual, sinergi lintas elemen, serta inovasi sosial dan kewirausahaan pemuda.
-                    </p>
-                  </div>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <Button
+                    render={<Link href="/profil" />}
+                    size="lg"
+                    className="h-10 rounded-full px-5 text-[13px]"
+                  >
+                    Lihat Profil Lengkap
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                  <Button
+                    render={<Link href="/pengurus" />}
+                    variant="outline"
+                    size="lg"
+                    className="h-10 rounded-full px-5 text-[13px]"
+                  >
+                    Struktur Pengurus
+                    <ArrowUpRight className="size-3.5" />
+                  </Button>
                 </div>
               </div>
 
-              <div className="relative overflow-hidden rounded-[20px] border border-border bg-secondary">
+              <div className="overflow-hidden rounded-[20px] border border-border bg-secondary">
                 <img
                   src="/assets/pura-dawn.jpg"
                   alt="Ilustrasi Pura di perbukitan Mamuju menghadap fajar pesisir Sulawesi Barat"
                   className="aspect-[4/3] w-full object-cover"
                 />
-                <Badge
-                  variant="secondary"
-                  className="absolute top-4 left-4 h-auto rounded-full bg-background/92 px-3 py-1 text-xs font-semibold text-foreground backdrop-blur-sm"
-                >
-                  Kabupaten Mamuju · Sulawesi Barat
-                </Badge>
-                <div className="absolute inset-x-4 bottom-4 rounded-xl bg-foreground/65 px-4 py-3 text-[12.5px] leading-[18px] text-background backdrop-blur-md">
-                  Menjaga kesucian sraddha dan bhakti sambil melangkah terbuka membangun harmoni di tanah Manakarra.
-                </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-9">
+            <div className="flex flex-col gap-8">
               <Separator />
               <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
                 {METRICS.map((m) => (
@@ -530,147 +375,6 @@ export function PeradahLandingPage() {
               </div>
               <Separator />
             </div>
-
-            <Card className="rounded-[20px] border border-border bg-secondary py-7 shadow-none ring-0">
-              <CardContent className="flex flex-col gap-6">
-                <Tabs
-                  value={philTab}
-                  onValueChange={(value) => {
-                    if (value === "nayakarana" || value === "pancabina") {
-                      setPhilTab(value)
-                    }
-                  }}
-                  className="flex flex-col gap-6"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                        Landasan Pergerakan
-                      </span>
-                      <h3 className="font-serif text-[30px] leading-tight font-medium text-foreground">
-                        {PHILOSOPHY[philTab].heading}
-                      </h3>
-                    </div>
-                    <TabsList className="h-10 rounded-full border border-border bg-background p-1">
-                      <TabsTrigger value="nayakarana" className="rounded-full px-4 text-[13px]">
-                        Panca Nayakarana
-                      </TabsTrigger>
-                      <TabsTrigger value="pancabina" className="rounded-full px-4 text-[13px]">
-                        Panca Bina
-                      </TabsTrigger>
-                    </TabsList>
-                  </div>
-
-                  {(["nayakarana", "pancabina"] as const).map((key) => (
-                    <TabsContent key={key} value={key}>
-                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-                        {PHILOSOPHY[key].items.map((item) => (
-                          <div
-                            key={item.num}
-                            className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-4"
-                          >
-                            <span className="text-[11px] font-semibold tracking-[0.06em] text-primary tabular-nums">
-                              {item.num}
-                            </span>
-                            <div className="text-[15px] font-semibold tracking-tight text-foreground">
-                              {item.name}
-                            </div>
-                            <p className="text-[13px] leading-5 text-muted-foreground">
-                              {item.desc}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </TabsContent>
-                  ))}
-                </Tabs>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        <section id="pengurus" className="pt-20 md:pt-28">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <Tabs
-              value={orgTab}
-              onValueChange={(value) => {
-                if (value === "harian" || value === "bidang" || value === "pembina") {
-                  setOrgTab(value)
-                }
-              }}
-              className="flex flex-col gap-10"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                    02 · Struktur Kepengurusan
-                  </span>
-                  <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                    Pengurus DPK <em className="text-primary italic">Peradah Mamuju</em>
-                  </h2>
-                  <p className="max-w-[540px] text-[15px] leading-6 text-muted-foreground">
-                    Sinergi pengurus harian, bidang strategis, dan dewan pembina Masa Bakti 2024–2027 dalam mengawal program kerja pemuda Hindu di Mamuju.
-                  </p>
-                </div>
-
-                <TabsList className="h-10 rounded-full border border-border bg-secondary p-1">
-                  <TabsTrigger value="harian" className="rounded-full px-4 text-[13px]">
-                    Pengurus Harian
-                  </TabsTrigger>
-                  <TabsTrigger value="bidang" className="rounded-full px-4 text-[13px]">
-                    Bidang-Bidang
-                  </TabsTrigger>
-                  <TabsTrigger value="pembina" className="rounded-full px-4 text-[13px]">
-                    Dewan Pembina
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              {(["harian", "bidang", "pembina"] as const).map((groupKey) => (
-                <TabsContent key={groupKey} value={groupKey}>
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {MEMBERS[groupKey].map((member) => (
-                      <Card
-                        key={member.id}
-                        className="rounded-2xl border border-border bg-background p-3.5 shadow-none ring-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25"
-                      >
-                        <div
-                          className={cn(
-                            "flex h-32 items-end justify-between rounded-xl p-4",
-                            member.tint
-                          )}
-                        >
-                          <Avatar className="size-14 border border-foreground/10 bg-background/95">
-                            <AvatarFallback className="bg-background/95 font-serif text-xl font-semibold text-foreground">
-                              {member.initials}
-                            </AvatarFallback>
-                          </Avatar>
-                          <Badge
-                            variant="secondary"
-                            className="h-auto rounded-full bg-background/92 px-3 py-1 text-[11px] font-semibold text-foreground"
-                          >
-                            {member.tag}
-                          </Badge>
-                        </div>
-                        <CardHeader className="px-1.5 pt-1 pb-0">
-                          <CardTitle className="font-sans text-[17px] font-semibold tracking-tight">
-                            {member.name}
-                          </CardTitle>
-                          <CardDescription className="text-[13px] font-medium text-primary">
-                            {member.role}
-                          </CardDescription>
-                        </CardHeader>
-                        <CardContent className="px-1.5 pt-0 pb-1">
-                          <p className="text-[13px] leading-5 text-muted-foreground">
-                            {member.focus}
-                          </p>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </TabsContent>
-              ))}
-            </Tabs>
           </div>
         </section>
 
@@ -692,17 +396,9 @@ export function PeradahLandingPage() {
               className="flex flex-col gap-10"
             >
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                    03 · Program Kerja
-                  </span>
-                  <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                    Arah Karya Berbasis <em className="text-primary italic">Panca Bina</em>
-                  </h2>
-                  <p className="max-w-[540px] text-[15px] leading-6 text-muted-foreground">
-                    Rangkaian program prioritas yang dirancang terukur, membumi, dan terbuka bagi keterlibatan seluruh pemuda Hindu Kabupaten Mamuju.
-                  </p>
-                </div>
+                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+                  Arah Karya Berbasis <em className="text-primary italic">Panca Bina</em>
+                </h2>
 
                 <TabsList className="flex h-auto flex-wrap rounded-full border border-border bg-secondary p-1">
                   <TabsTrigger value="all" className="rounded-full px-3.5 py-1.5 text-[13px]">
@@ -784,17 +480,9 @@ export function PeradahLandingPage() {
 
         <section id="berita" className="pt-20 md:pt-28">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <div className="flex flex-col gap-2.5">
-              <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                04 · Berita &amp; Agenda Kegiatan
-              </span>
-              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                Kabar Terbaru &amp; <em className="text-primary italic">Jadwal Aksi</em>
-              </h2>
-              <p className="max-w-[540px] text-[15px] leading-6 text-muted-foreground">
-                Ikuti perkembangan kegiatan, catatan lapangan kader, serta agenda mendatang DPK Peradah Indonesia Kabupaten Mamuju.
-              </p>
-            </div>
+            <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+              Kabar Terbaru &amp; <em className="text-primary italic">Jadwal Aksi</em>
+            </h2>
 
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.2fr_0.8fr]">
               <div className="flex flex-col gap-4">
@@ -852,13 +540,10 @@ export function PeradahLandingPage() {
               </div>
 
               <Card className="rounded-[20px] border border-border bg-secondary py-6 shadow-none ring-0">
-                <CardHeader className="flex flex-row items-baseline justify-between pb-2">
+                <CardHeader className="pb-2">
                   <CardTitle className="font-serif text-[28px] font-medium">
                     Agenda Mendatang
                   </CardTitle>
-                  <CardDescription className="text-xs">
-                    Mamuju · WITA
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
                   {AGENDAS.map((agenda) => (
@@ -925,17 +610,9 @@ export function PeradahLandingPage() {
               className="flex flex-col gap-10"
             >
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                    05 · Dokumentasi
-                  </span>
-                  <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                    Jejak Langkah &amp; <em className="text-primary italic">Kebersamaan</em>
-                  </h2>
-                  <p className="max-w-[540px] text-[15px] leading-6 text-muted-foreground">
-                    Arsip visual kegiatan keagamaan, kaderisasi, pelestarian lingkungan, dan kolaborasi budaya pemuda Hindu di Kabupaten Mamuju.
-                  </p>
-                </div>
+                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+                  Jejak Langkah &amp; <em className="text-primary italic">Kebersamaan</em>
+                </h2>
 
                 <TabsList className="flex h-auto flex-wrap rounded-full border border-border bg-secondary p-1">
                   <TabsTrigger value="all" className="rounded-full px-3.5 py-1.5 text-[13px]">
@@ -1011,17 +688,9 @@ export function PeradahLandingPage() {
           <div className="mx-auto max-w-[1140px] px-5 md:px-7">
             <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.95fr_1.05fr]">
               <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                    06 · Informasi Kontak
-                  </span>
-                  <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                    Terhubung &amp; <em className="text-primary italic">Berkolaborasi</em>
-                  </h2>
-                  <p className="text-[15px] leading-6 text-muted-foreground">
-                    Pintu Sekretariat DPK Peradah Mamuju selalu terbuka bagi pemuda Hindu yang ingin bergabung, mengajukan kemitraan, maupun bersilaturahmi.
-                  </p>
-                </div>
+                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+                  Terhubung &amp; <em className="text-primary italic">Berkolaborasi</em>
+                </h2>
 
                 <div className="flex flex-col gap-3.5">
                   <div className="grid grid-cols-[40px_1fr] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
@@ -1089,28 +758,12 @@ export function PeradahLandingPage() {
               </div>
 
               <Card className="overflow-hidden rounded-[20px] border border-border bg-background pt-0 shadow-none ring-0">
-                <div className="tridatu-banner flex flex-wrap items-center justify-between gap-2 px-6 py-5">
-                  <Badge
-                    variant="secondary"
-                    className="h-auto rounded-full bg-background/94 px-3 py-1 text-[11.5px] font-semibold text-foreground"
-                  >
-                    Pendaftaran &amp; Pesan
-                  </Badge>
-                  <Badge
-                    variant="secondary"
-                    className="h-auto rounded-full bg-background/94 px-3 py-1 text-[11.5px] font-semibold text-foreground"
-                  >
-                    Peradah Mamuju BERAKSI
-                  </Badge>
-                </div>
+                <div className="tridatu-banner h-2 w-full" aria-hidden="true" />
 
                 <CardHeader className="px-6 pt-6 pb-0">
                   <CardTitle className="font-serif text-[30px] leading-tight font-medium">
                     Sapa Sekretariat Kami
                   </CardTitle>
-                  <CardDescription className="text-[13.5px]">
-                    Daftar sebagai kader baru, konfirmasi kehadiran agenda, atau ajukan ruang kolaborasi bersama kami.
-                  </CardDescription>
                 </CardHeader>
 
                 <CardContent className="px-6 pt-4 pb-6">
@@ -1202,10 +855,7 @@ export function PeradahLandingPage() {
                       </Field>
                     </FieldGroup>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <span className="text-xs text-muted-foreground">
-                        Direspon sekretariat maksimal 1×24 jam
-                      </span>
+                    <div className="flex justify-end pt-1">
                       <Button type="submit" size="lg" className="h-11 rounded-full px-6 text-[13px]">
                         Kirim Pesan
                       </Button>
@@ -1231,17 +881,9 @@ export function PeradahLandingPage() {
 
         <section id="sosial" className="pt-20 md:pt-28">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <div className="mx-auto flex max-w-[620px] flex-col items-center gap-2.5 text-center">
-              <span className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
-                07 · Media Sosial
-              </span>
-              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                Ikuti Gerak <em className="text-primary italic">Peradah Mamuju</em>
-              </h2>
-              <p className="text-[15px] leading-6 text-muted-foreground">
-                Dapatkan pembaruan langsung mengenai kegiatan umat, refleksi dharma harian, dan kolaborasi pemuda di kanal resmi kami.
-              </p>
-            </div>
+            <h2 className="text-center font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+              Ikuti Gerak <em className="text-primary italic">Peradah Mamuju</em>
+            </h2>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
               {SOCIAL_LINKS.map((item) => (
@@ -1276,95 +918,7 @@ export function PeradahLandingPage() {
         </section>
       </main>
 
-      <footer className="mt-24 border-t border-border bg-secondary py-14">
-        <div className="mx-auto flex max-w-[1140px] flex-col gap-8 px-5 md:px-7">
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-            <div className="flex flex-col gap-3">
-              <a href="#beranda" className="inline-flex items-center gap-3">
-                <img
-                  src="/assets/logo-peradah.png"
-                  alt="Logo Peradah Indonesia"
-                  className="size-11 rounded-full object-contain"
-                />
-                <span className="flex flex-col leading-tight">
-                  <span className="text-sm font-semibold text-foreground">
-                    DPK Peradah Indonesia Kabupaten Mamuju
-                  </span>
-                  <span className="text-[10px] font-semibold tracking-[0.08em] text-primary uppercase">
-                    BERAKSI · Sulawesi Barat
-                  </span>
-                </span>
-              </a>
-              <p className="text-[13.5px] text-muted-foreground">
-                BERkarakter · Aktif · Kolaboratif · Solutif · Inspiratif.
-              </p>
-              <p className="font-serif text-lg text-primary italic">
-                &ldquo;Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan&rdquo;
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <h4 className="text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-                Navigasi
-              </h4>
-              <ul className="flex flex-col gap-2 text-[13.5px] text-muted-foreground">
-                <li>
-                  <a href="#profil" className="hover:text-foreground">
-                    Profil Organisasi
-                  </a>
-                </li>
-                <li>
-                  <a href="#pengurus" className="hover:text-foreground">
-                    Struktur Kepengurusan
-                  </a>
-                </li>
-                <li>
-                  <a href="#program" className="hover:text-foreground">
-                    Program Kerja
-                  </a>
-                </li>
-                <li>
-                  <a href="#berita" className="hover:text-foreground">
-                    Berita &amp; Agenda
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <h4 className="text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-                Terhubung
-              </h4>
-              <ul className="flex flex-col gap-2 text-[13.5px] text-muted-foreground">
-                <li>
-                  <a href="#dokumentasi" className="hover:text-foreground">
-                    Dokumentasi Kegiatan
-                  </a>
-                </li>
-                <li>
-                  <a href="#kontak" className="hover:text-foreground">
-                    Informasi Kontak
-                  </a>
-                </li>
-                <li>
-                  <a href="#sosial" className="hover:text-foreground">
-                    Media Sosial Resmi
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>
-              &copy; {new Date().getFullYear()} DPK Peradah Indonesia Kabupaten Mamuju. Om Swastyastu.
-            </span>
-            <span>Disusun dengan semangat dharma dan pengabdian untuk Mamuju.</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       <Dialog
         open={modalData !== null}
