@@ -1,0 +1,164 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeft, ArrowRight, Calendar, Clock, MapPin, User } from "lucide-react"
+
+import { SiteFooter } from "@/components/peradah/site-footer"
+import { SiteNavbar } from "@/components/peradah/site-navbar"
+import { Separator } from "@/components/ui/separator"
+import { getNewsBySlug, NEWS } from "@/lib/peradah-data"
+
+interface NewsDetailPageProps {
+  params: Promise<{ slug: string }>
+}
+
+export function generateStaticParams() {
+  return NEWS.map((item) => ({ slug: item.slug }))
+}
+
+export async function generateMetadata({
+  params,
+}: NewsDetailPageProps): Promise<Metadata> {
+  const { slug } = await params
+  const article = getNewsBySlug(slug)
+  if (!article) {
+    return { title: "Berita Tidak Ditemukan — Peradah Mamuju" }
+  }
+  return {
+    title: `${article.title} — Peradah Mamuju`,
+    description: article.excerpt,
+  }
+}
+
+export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
+  const { slug } = await params
+  const article = getNewsBySlug(slug)
+
+  if (!article) {
+    notFound()
+  }
+
+  const related = NEWS.filter((item) => item.slug !== article.slug).slice(0, 3)
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteNavbar />
+
+      <main className="pt-32 md:pt-36">
+        <article className="mx-auto max-w-[780px] px-5 md:px-7">
+          <Link
+            href="/berita"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ArrowLeft aria-hidden="true" className="size-3.5" />
+            Semua Berita
+          </Link>
+
+          <header className="mt-6 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              <span className="font-semibold text-primary">
+                {article.category}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar aria-hidden="true" className="size-3.5" />
+                {article.date}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock aria-hidden="true" className="size-3.5" />
+                {article.readTime}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin aria-hidden="true" className="size-3.5" />
+                {article.location}
+              </span>
+            </div>
+
+            <h1 className="font-serif text-[clamp(32px,4.4vw,48px)] leading-[1.1] font-medium tracking-[-0.025em] text-foreground">
+              {article.title}
+            </h1>
+
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <User aria-hidden="true" className="size-3.5 text-primary" />
+              <span>{article.author}</span>
+            </div>
+          </header>
+
+          <div className="mt-8 overflow-hidden rounded-[22px] border border-border bg-secondary">
+            <img
+              src={article.image}
+              alt={article.title}
+              className="aspect-[16/9] w-full object-cover"
+            />
+          </div>
+
+          <div className="mt-9 flex flex-col gap-6 text-[16.5px] leading-[1.85] text-foreground/90">
+            {article.body.map((paragraph, index) => (
+              <div key={paragraph} className="flex flex-col gap-6">
+                <p>{paragraph}</p>
+                {index === 1 && article.quote && (
+                  <blockquote className="my-2 border-l-2 border-primary pl-5 font-serif text-[24px] leading-[1.4] text-foreground italic">
+                    &ldquo;{article.quote}&rdquo;
+                  </blockquote>
+                )}
+              </div>
+            ))}
+          </div>
+        </article>
+
+        <section className="mx-auto mt-20 max-w-[1140px] px-5 md:px-7">
+          <Separator className="mb-12" />
+          <div className="mb-7 flex items-baseline justify-between gap-4">
+            <h2 className="font-serif text-[32px] leading-tight font-normal tracking-[-0.02em]">
+              Berita <em className="text-primary italic">Lainnya</em>
+            </h2>
+            <Link
+              href="/berita"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-foreground transition-colors hover:text-primary"
+            >
+              Lihat semua
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((item) => (
+              <Link
+                key={item.id}
+                href={`/berita/${item.slug}`}
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-background transition-colors hover:border-foreground/25"
+              >
+                <div>
+                  <div className="aspect-[16/10] overflow-hidden bg-secondary">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2 p-5">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="font-semibold text-primary">
+                        {item.category}
+                      </span>
+                      <span>·</span>
+                      <span>{item.date}</span>
+                    </div>
+                    <h3 className="text-[16px] leading-6 font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                      {item.title}
+                    </h3>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between px-5 pb-5 text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
+                  <span>{item.readTime}</span>
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  )
+}

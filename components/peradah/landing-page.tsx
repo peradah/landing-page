@@ -480,23 +480,34 @@ export function PeradahLandingPage() {
 
         <section id="berita" className="pt-20 md:pt-28">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-              Kabar Terbaru &amp; <em className="text-primary italic">Jadwal Aksi</em>
-            </h2>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+                Kabar Terbaru &amp; <em className="text-primary italic">Jadwal Aksi</em>
+              </h2>
+              <Button
+                render={<Link href="/berita" />}
+                variant="outline"
+                className="h-10 rounded-full px-4 text-[13px]"
+              >
+                Semua Berita
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            </div>
 
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.2fr_0.8fr]">
               <div className="flex flex-col gap-4">
-                {NEWS.map((item) => (
-                  <Card
+                {NEWS.slice(0, 3).map((item) => (
+                  <Link
                     key={item.id}
-                    className="rounded-2xl border border-border bg-background p-4 shadow-none ring-0 transition-colors hover:border-foreground/25"
+                    href={`/berita/${item.slug}`}
+                    className="group block rounded-2xl border border-border bg-background p-4 transition-colors hover:border-foreground/25"
                   >
                     <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[180px_1fr]">
                       <div className="h-36 overflow-hidden rounded-xl bg-secondary">
                         <img
                           src={item.image}
                           alt={item.title}
-                          className="size-full object-cover"
+                          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                       </div>
                       <div className="flex flex-col gap-2">
@@ -509,33 +520,19 @@ export function PeradahLandingPage() {
                           <span>·</span>
                           <span>{item.readTime}</span>
                         </div>
-                        <h3 className="text-[17px] leading-[23px] font-semibold tracking-tight text-foreground">
+                        <h3 className="text-[17px] leading-[23px] font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
                           {item.title}
                         </h3>
                         <p className="text-[13.5px] leading-5 text-muted-foreground">
                           {item.excerpt}
                         </p>
-                        <div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-auto px-0 py-1 text-[13px] font-semibold text-foreground hover:bg-transparent hover:text-primary"
-                            onClick={() =>
-                              setModalData({
-                                image: item.image,
-                                eyebrow: `${item.category} · ${item.date}`,
-                                title: item.title,
-                                paragraphs: item.body,
-                              })
-                            }
-                          >
-                            Baca selengkapnya
-                            <ArrowRight data-icon="inline-end" />
-                          </Button>
-                        </div>
+                        <span className="inline-flex items-center gap-1 pt-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
+                          Baca selengkapnya
+                          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                        </span>
                       </div>
                     </div>
-                  </Card>
+                  </Link>
                 ))}
               </div>
 
@@ -614,40 +611,43 @@ export function PeradahLandingPage() {
                   Jejak Langkah &amp; <em className="text-primary italic">Kebersamaan</em>
                 </h2>
 
-                <TabsList className="flex h-auto flex-wrap rounded-full border border-border bg-secondary p-1">
-                  <TabsTrigger value="all" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Semua
-                  </TabsTrigger>
-                  <TabsTrigger value="Dharma" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Dharma
-                  </TabsTrigger>
-                  <TabsTrigger value="Kaderisasi" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Kaderisasi
-                  </TabsTrigger>
-                  <TabsTrigger value="Sosial" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Sosial &amp; Alam
-                  </TabsTrigger>
-                  <TabsTrigger value="Budaya" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Budaya
-                  </TabsTrigger>
-                </TabsList>
+                <div className="flex flex-wrap items-center gap-3">
+                  <TabsList className="flex h-auto flex-wrap rounded-full border border-border bg-secondary p-1">
+                    <TabsTrigger value="all" className="rounded-full px-3.5 py-1.5 text-[13px]">
+                      Semua
+                    </TabsTrigger>
+                    <TabsTrigger value="Dharma" className="rounded-full px-3.5 py-1.5 text-[13px]">
+                      Dharma
+                    </TabsTrigger>
+                    <TabsTrigger value="Kaderisasi" className="rounded-full px-3.5 py-1.5 text-[13px]">
+                      Kaderisasi
+                    </TabsTrigger>
+                    <TabsTrigger value="Sosial" className="rounded-full px-3.5 py-1.5 text-[13px]">
+                      Sosial &amp; Alam
+                    </TabsTrigger>
+                    <TabsTrigger value="Budaya" className="rounded-full px-3.5 py-1.5 text-[13px]">
+                      Budaya
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <Button
+                    render={<Link href="/dokumentasi" />}
+                    variant="outline"
+                    className="h-10 rounded-full px-4 text-[13px]"
+                  >
+                    Buka Galeri
+                    <ArrowUpRight className="size-3.5" />
+                  </Button>
+                </div>
               </div>
 
               <div className="grid grid-cols-12 gap-4">
-                {filteredGallery.map((item) => {
+                {filteredGallery.slice(0, 5).map((item) => {
                   const isWide = item.wide && galleryFilter === "all"
                   return (
-                    <button
+                    <Link
                       key={item.id}
-                      type="button"
-                      onClick={() =>
-                        setModalData({
-                          image: item.image,
-                          eyebrow: `Dokumentasi · ${item.meta}`,
-                          title: item.title,
-                          paragraphs: [item.desc],
-                        })
-                      }
+                      href={`/dokumentasi?foto=${item.id}`}
                       className={cn(
                         "group relative col-span-12 overflow-hidden rounded-2xl border border-border bg-secondary text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                         isWide
@@ -676,7 +676,7 @@ export function PeradahLandingPage() {
                           </span>
                         </div>
                       </div>
-                    </button>
+                    </Link>
                   )
                 })}
               </div>

@@ -62,7 +62,8 @@ export function SiteNavbar() {
         <div className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => {
             const isActive =
-              !link.href.startsWith("/#") && pathname === link.href
+              !link.href.startsWith("/#") &&
+              (pathname === link.href || pathname.startsWith(`${link.href}/`))
             return (
               <Link
                 key={link.href}
@@ -117,7 +118,9 @@ export function SiteNavbar() {
               <div className="flex flex-col gap-1">
                 {NAV_LINKS.map((link, index) => {
                   const isActive =
-                    !link.href.startsWith("/#") && pathname === link.href
+                    !link.href.startsWith("/#") &&
+                    (pathname === link.href ||
+                      pathname.startsWith(`${link.href}/`))
                   return (
                     <SheetClose
                       key={link.href}

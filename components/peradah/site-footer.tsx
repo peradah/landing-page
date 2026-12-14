@@ -49,7 +49,7 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/#berita" className="hover:text-foreground">
+                <Link href="/berita" className="hover:text-foreground">
                   Berita &amp; Agenda
                 </Link>
               </li>
@@ -62,7 +62,7 @@ export function SiteFooter() {
             </h4>
             <ul className="flex flex-col gap-2 text-[13.5px] text-muted-foreground">
               <li>
-                <Link href="/#dokumentasi" className="hover:text-foreground">
+                <Link href="/dokumentasi" className="hover:text-foreground">
                   Dokumentasi Kegiatan
                 </Link>
               </li>
