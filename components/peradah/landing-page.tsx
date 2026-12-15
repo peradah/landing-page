@@ -12,7 +12,7 @@ import {
   Phone,
 } from "lucide-react"
 
-import { BeraksiRope } from "@/components/peradah/beraksi-rope"
+import { BeraksiPenjor } from "@/components/peradah/beraksi-penjor"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -257,7 +257,7 @@ export function PeradahLandingPage() {
           </div>
         </section>
 
-        <BeraksiRope items={BERAKSI_ITEMS} />
+        <BeraksiPenjor items={BERAKSI_ITEMS} />
 
         <section id="profil" className="pt-20 md:pt-28">
           <div className="mx-auto max-w-[1140px] px-5 md:px-7">

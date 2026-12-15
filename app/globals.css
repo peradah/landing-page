@@ -203,86 +203,37 @@
   background: linear-gradient(120deg, #120505 0%, #691114 54%, #c81920 100%);
 }
 
-@keyframes tridatu-wind-sway {
+@keyframes penjor-breeze {
   0% {
-    transform: rotate(-0.55deg);
+    transform: rotate(-0.45deg);
   }
-  22% {
-    transform: rotate(2.35deg);
+  38% {
+    transform: rotate(0.95deg);
   }
-  41% {
-    transform: rotate(0.35deg);
-  }
-  59% {
-    transform: rotate(1.85deg);
-  }
-  77% {
-    transform: rotate(-0.85deg);
-  }
-  91% {
-    transform: rotate(0.65deg);
-  }
-  100% {
-    transform: rotate(-0.55deg);
-  }
-}
-
-@keyframes tridatu-wind-sway-mobile {
-  0% {
-    transform: rotate(-0.25deg);
-  }
-  28% {
-    transform: rotate(0.75deg);
-  }
-  55% {
+  68% {
     transform: rotate(0.15deg);
   }
-  78% {
-    transform: rotate(-0.35deg);
-  }
   100% {
-    transform: rotate(-0.25deg);
+    transform: rotate(-0.45deg);
   }
 }
 
-.tridatu-pendulum {
-  transform-origin: 0% 50%;
-  animation-name: tridatu-wind-sway-mobile;
+.penjor-sway-left,
+.penjor-sway-right {
+  transform-origin: 25% 100%;
+  animation-name: penjor-breeze;
   animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   animation-iteration-count: infinite;
 }
 
-@media (min-width: 1024px) {
-  .tridatu-pendulum {
-    transform-origin: 50% 0%;
-    animation-name: tridatu-wind-sway;
-  }
+.penjor-sway-left {
+  animation-duration: 9.2s;
+  animation-delay: -2.4s;
 }
 
-.tridatu-card {
-  transition-property: background-color, border-color, box-shadow;
-  transition-duration: 200ms;
-  transition-timing-function: var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tridatu-hanger:hover {
-    z-index: 30;
-  }
-
-  .tridatu-hanger:hover .tridatu-pendulum {
-    animation-play-state: paused;
-  }
-
-  .tridatu-hanger:hover .tridatu-card {
-    background-color: var(--background);
-    border-color: #d9a9ad;
-    box-shadow: 0 14px 26px -10px rgba(172, 25, 30, 0.22);
-  }
-
-  .dark .tridatu-hanger:hover .tridatu-card {
-    border-color: color-mix(in srgb, var(--primary) 40%, transparent);
-  }
+.penjor-sway-right {
+  animation-duration: 9.8s;
+  animation-delay: -6.1s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -290,7 +241,8 @@
     scroll-behavior: auto;
   }
 
-  .tridatu-pendulum {
+  .penjor-sway-left,
+  .penjor-sway-right {
     animation: none;
   }
 }
