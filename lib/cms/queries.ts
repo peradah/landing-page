@@ -4,6 +4,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   type CmsAgendaRecord,
   type CmsGalleryRecord,
+  type CmsLocalUnitRecord,
   type CmsMediaMeta,
   type CmsNewsRecord,
   type CmsRole,
@@ -17,6 +18,7 @@ import { ensureDatabaseReady } from "@/lib/db/bootstrap"
 import {
   agendas,
   galleryItems,
+  localUnits,
   mediaAssets,
   news,
   orgPeople,
@@ -27,6 +29,7 @@ import {
   user as userTable,
 } from "@/lib/db/schema"
 import { getInitials } from "@/lib/format"
+import type { LocalUnitCategory, LocalUnitOfficer } from "@/lib/jejaring-data"
 import type { GalleryFilterKey } from "@/lib/peradah-data"
 import type { OrgPerson, OrgTier } from "@/lib/pengurus-tree-data"
 import type { ProgramDivision } from "@/lib/program-data"
@@ -307,6 +310,32 @@ export async function getCmsUsers(): Promise<CmsUserRecord[]> {
   }))
 }
 
+export async function getLocalUnits(): Promise<CmsLocalUnitRecord[]> {
+  await ensureDatabaseReady()
+  const rows = await db
+    .select()
+    .from(localUnits)
+    .orderBy(asc(localUnits.sortOrder), asc(localUnits.name))
+
+  return rows.map((row) => ({
+    id: row.id,
+    category: (row.category === "komisariat" ||
+    row.category === "peradah-desa" ||
+    row.category === "stt"
+      ? row.category
+      : "stt") as LocalUnitCategory,
+    name: row.name,
+    kecamatan: row.kecamatan,
+    desa: row.desa ?? undefined,
+    period: row.period,
+    logo: row.logo,
+    summary: row.summary ?? undefined,
+    secretariat: row.secretariat ?? undefined,
+    officers: safeParseJson<LocalUnitOfficer[]>(row.officersJson, []),
+    sortOrder: row.sortOrder,
+  }))
+}
+
 export async function getDashboardBootstrapData(options?: {
   includeUsers?: boolean
 }): Promise<DashboardBootstrapPayload> {
@@ -317,6 +346,7 @@ export async function getDashboardBootstrapData(options?: {
     allGallery,
     allPrograms,
     allPengurus,
+    allLocalUnits,
     settings,
     media,
     allSubmissions,
@@ -327,6 +357,7 @@ export async function getDashboardBootstrapData(options?: {
     getGalleryItems(),
     getProgramDivisions(),
     getOrgPeople(),
+    getLocalUnits(),
     getSiteSettings(),
     getMediaLibrary(),
     getSubmissions(),
@@ -340,6 +371,7 @@ export async function getDashboardBootstrapData(options?: {
     gallery: allGallery,
     programDivisions: allPrograms,
     pengurus: allPengurus,
+    localUnits: allLocalUnits,
     settings,
     media,
     submissions: allSubmissions,

@@ -1,16 +1,21 @@
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/types"
 import { db, libsqlClient } from "@/lib/db"
 import {
   agendas,
   galleryItems,
+  localUnits,
   news,
   orgPeople,
   programDivisions,
   programEntries,
   siteSettings,
 } from "@/lib/db/schema"
+import {
+  DEFAULT_LOCAL_UNITS,
+  LEGACY_PLACEHOLDER_UNIT_IDS,
+} from "@/lib/jejaring-data"
 import { AGENDAS, GALLERY, NEWS } from "@/lib/peradah-data"
 import { ALL_ORG_PEOPLE } from "@/lib/pengurus-tree-data"
 import { PROGRAM_DIVISIONS } from "@/lib/program-data"
@@ -172,12 +177,30 @@ const DDL_STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'baru',
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS local_units (
+    id TEXT PRIMARY KEY NOT NULL,
+    category TEXT NOT NULL,
+    name TEXT NOT NULL,
+    kecamatan TEXT NOT NULL,
+    desa TEXT,
+    period TEXT NOT NULL DEFAULT '2026–2029',
+    logo TEXT NOT NULL,
+    summary TEXT,
+    secretariat TEXT,
+    officers_json TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
 ]
 
 const SEED_MARKER_KEY = "__cms_seeded_v1"
+const LOCAL_UNITS_SEED_MARKER_KEY = "__cms_local_units_seeded_v2"
+const BOOTSTRAP_VERSION = 2
 
 const globalForBootstrap = globalThis as unknown as {
   __peradahBootstrapPromise?: Promise<void>
+  __peradahBootstrapVersion?: number
 }
 
 async function runBootstrap() {
@@ -334,13 +357,61 @@ async function runBootstrap() {
       ])
       .onConflictDoNothing()
   }
+
+  const existingUnitsMarker = await db
+    .select()
+    .from(siteSettings)
+    .where(eq(siteSettings.key, LOCAL_UNITS_SEED_MARKER_KEY))
+    .limit(1)
+
+  if (existingUnitsMarker.length === 0) {
+    const now = new Date()
+    await db
+      .delete(localUnits)
+      .where(inArray(localUnits.id, [...LEGACY_PLACEHOLDER_UNIT_IDS]))
+
+    await db
+      .insert(localUnits)
+      .values(
+        DEFAULT_LOCAL_UNITS.map((unit, idx) => ({
+          id: unit.id,
+          category: unit.category,
+          name: unit.name,
+          kecamatan: unit.kecamatan,
+          desa: unit.desa ?? null,
+          period: unit.period,
+          logo: unit.logo,
+          summary: unit.summary ?? null,
+          secretariat: unit.secretariat ?? null,
+          officersJson: JSON.stringify(unit.officers),
+          sortOrder: idx,
+          createdAt: now,
+          updatedAt: now,
+        }))
+      )
+      .onConflictDoNothing()
+
+    await db
+      .insert(siteSettings)
+      .values({
+        key: LOCAL_UNITS_SEED_MARKER_KEY,
+        valueJson: JSON.stringify({ seededAt: now.toISOString() }),
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+  }
 }
 
 export async function ensureDatabaseReady(): Promise<void> {
-  if (!globalForBootstrap.__peradahBootstrapPromise) {
+  if (
+    !globalForBootstrap.__peradahBootstrapPromise ||
+    globalForBootstrap.__peradahBootstrapVersion !== BOOTSTRAP_VERSION
+  ) {
+    globalForBootstrap.__peradahBootstrapVersion = BOOTSTRAP_VERSION
     globalForBootstrap.__peradahBootstrapPromise = runBootstrap().catch(
       (err) => {
         globalForBootstrap.__peradahBootstrapPromise = undefined
+        globalForBootstrap.__peradahBootstrapVersion = undefined
         throw err
       }
     )

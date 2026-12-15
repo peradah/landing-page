@@ -188,3 +188,19 @@ export const submissions = sqliteTable("submissions", {
   status: text("status").notNull().default("baru"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 })
+
+export const localUnits = sqliteTable("local_units", {
+  id: text("id").primaryKey(),
+  category: text("category").notNull(),
+  name: text("name").notNull(),
+  kecamatan: text("kecamatan").notNull(),
+  desa: text("desa"),
+  period: text("period").notNull().default("2026–2029"),
+  logo: text("logo").notNull(),
+  summary: text("summary"),
+  secretariat: text("secretariat"),
+  officersJson: text("officers_json").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+})

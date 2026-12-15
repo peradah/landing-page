@@ -27,13 +27,14 @@ beforeAll(() => {
 })
 
 describe("PeradahLandingPage empty-section hiding", () => {
-  it("hides section headings when news, agendas, gallery, programs, and social links are empty", () => {
+  it("hides section headings when news, agendas, gallery, programs, localUnits, and social links are empty", () => {
     render(
       <PeradahLandingPage
         news={[]}
         agendas={[]}
         gallery={[]}
         programDivisions={[]}
+        localUnits={[]}
         settings={{
           ...DEFAULT_SITE_SETTINGS,
           beraksi: [],
@@ -47,6 +48,7 @@ describe("PeradahLandingPage empty-section hiding", () => {
     expect(screen.queryByRole("heading", { name: /Jadwal Aksi/i })).toBeNull()
     expect(screen.queryByRole("heading", { name: /Agenda Mendatang/i })).toBeNull()
     expect(screen.queryByRole("heading", { name: /Jejak Langkah/i })).toBeNull()
+    expect(screen.queryByRole("heading", { name: /Jejaring Peradah/i })).toBeNull()
     expect(screen.queryByText(/Ikuti Gerak Peradah Mamuju/i)).toBeNull()
   })
 

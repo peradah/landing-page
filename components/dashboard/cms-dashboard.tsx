@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
+  Building2,
   Calendar,
   Database,
   ExternalLink,
@@ -28,6 +29,7 @@ import { PengurusManager } from "@/components/dashboard/pengurus-manager"
 import { ProgramManager } from "@/components/dashboard/program-manager"
 import { SiteSettingsManager } from "@/components/dashboard/site-settings-manager"
 import { SubmissionsInbox } from "@/components/dashboard/submissions-inbox"
+import { UnitsManager } from "@/components/dashboard/units-manager"
 import { UsersManager } from "@/components/dashboard/users-manager"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -53,6 +55,7 @@ type SectionId =
   | "gallery"
   | "programs"
   | "pengurus"
+  | "units"
   | "media"
   | "settings"
   | "submissions"
@@ -81,6 +84,7 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
     initialData.programDivisions
   )
   const [pengurus, setPengurus] = React.useState(initialData.pengurus)
+  const [localUnits, setLocalUnits] = React.useState(initialData.localUnits)
   const [settings, setSettings] = React.useState(initialData.settings)
   const [media, setMedia] = React.useState(initialData.media)
   const [submissions, setSubmissions] = React.useState(initialData.submissions)
@@ -136,6 +140,12 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
       badge: pengurus.length,
     },
     {
+      id: "units",
+      label: "Jejaring Basis",
+      icon: Building2,
+      badge: localUnits.length,
+    },
+    {
       id: "media",
       label: "Pustaka Media",
       icon: UploadCloud,
@@ -187,6 +197,11 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
       title: "Struktur Pengurus",
       subtitle:
         "Kelola personil Dewan Penasihat, Pengurus Harian, Koordinator, dan Anggota Bidang.",
+    },
+    units: {
+      title: "Jejaring Kecamatan, Desa & STT",
+      subtitle:
+        "Kelola logo dan susunan pengurus Komisariat Kecamatan (DPKec), Peradah Desa, dan Seka Teruna Teruni.",
     },
     media: {
       title: "Pustaka Media",
@@ -397,6 +412,12 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
                     target: "pengurus" as SectionId,
                   },
                   {
+                    label: "Jejaring Basis",
+                    value: localUnits.length,
+                    sub: "DPKec, Desa & STT",
+                    target: "units" as SectionId,
+                  },
+                  {
                     label: "Pustaka Media",
                     value: media.length,
                     sub: "Gambar di Turso",
@@ -504,6 +525,15 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
 
           {section === "pengurus" && (
             <PengurusManager items={pengurus} onItemsChange={setPengurus} />
+          )}
+
+          {section === "units" && (
+            <UnitsManager
+              items={localUnits}
+              media={media}
+              onItemsChange={setLocalUnits}
+              onMediaUploaded={handleMediaUploaded}
+            />
           )}
 
           {section === "media" && (

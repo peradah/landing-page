@@ -3,6 +3,7 @@ import {
   getAgendas,
   getAllNews,
   getGalleryItems,
+  getLocalUnits,
   getProgramDivisions,
   getSiteSettings,
 } from "@/lib/cms/queries"
@@ -10,12 +11,13 @@ import {
 export const dynamic = "force-dynamic"
 
 export default async function Page() {
-  const [news, agendas, gallery, programDivisions, settings] =
+  const [news, agendas, gallery, programDivisions, localUnits, settings] =
     await Promise.all([
       getAllNews(),
       getAgendas(),
       getGalleryItems(),
       getProgramDivisions(),
+      getLocalUnits(),
       getSiteSettings(),
     ])
 
@@ -25,6 +27,7 @@ export default async function Page() {
       agendas={agendas}
       gallery={gallery}
       programDivisions={programDivisions}
+      localUnits={localUnits}
       settings={settings}
     />
   )

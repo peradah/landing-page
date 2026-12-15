@@ -23,6 +23,7 @@ import {
 
 import { AksaraHeading } from "@/components/peradah/aksara-heading"
 import { BeraksiPenjor } from "@/components/peradah/beraksi-penjor"
+import { JejaringSection } from "@/components/peradah/jejaring-section"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -49,6 +50,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   type SiteContentSettings,
 } from "@/lib/cms/types"
+import { DEFAULT_LOCAL_UNITS, type LocalUnit } from "@/lib/jejaring-data"
 import {
   AGENDAS,
   DISTRICTS,
@@ -110,6 +112,7 @@ interface PeradahLandingPageProps {
   agendas?: AgendaItem[]
   gallery?: GalleryItem[]
   programDivisions?: ProgramDivision[]
+  localUnits?: LocalUnit[]
   settings?: SiteContentSettings
 }
 
@@ -118,6 +121,7 @@ export function PeradahLandingPage({
   agendas = AGENDAS,
   gallery = GALLERY,
   programDivisions = PROGRAM_DIVISIONS,
+  localUnits = DEFAULT_LOCAL_UNITS,
   settings = DEFAULT_SITE_SETTINGS,
 }: PeradahLandingPageProps = {}) {
   const reduced = Boolean(useReducedMotion())
@@ -917,6 +921,9 @@ export function PeradahLandingPage({
             </div>
           </section>
         )}
+
+        {/* Jejaring Basis — Komisariat Kecamatan, Peradah Desa & STT */}
+        <JejaringSection units={localUnits} />
 
         {/* Kontak — Aksara Bali heading + de-boxed click-to-copy ledger + folded social icon pills */}
         <section id="kontak" className="pt-24 md:pt-32">

@@ -1,3 +1,4 @@
+import { type LocalUnit } from "@/lib/jejaring-data"
 import {
   BERAKSI_ITEMS,
   METRICS,
@@ -95,6 +96,10 @@ export interface CmsGalleryRecord extends GalleryItem {
   sortOrder: number
 }
 
+export interface CmsLocalUnitRecord extends LocalUnit {
+  sortOrder: number
+}
+
 export interface CmsMediaMeta {
   id: string
   filename: string
@@ -133,6 +138,7 @@ export interface DashboardBootstrapPayload {
   gallery: CmsGalleryRecord[]
   programDivisions: ProgramDivision[]
   pengurus: OrgPerson[]
+  localUnits: CmsLocalUnitRecord[]
   settings: SiteContentSettings
   media: CmsMediaMeta[]
   submissions: CmsSubmissionRecord[]
@@ -147,4 +153,12 @@ export const BUILTIN_ASSETS = [
   { label: "Seni & Budaya", url: "/assets/seni-budaya.jpg" },
   { label: "Hero Horizon", url: "/assets/hero-horizon.jpg" },
   { label: "Footer Horizon", url: "/assets/footer-horizon.jpg" },
+  { label: "Logo Peradah", url: "/assets/logo-peradah.png" },
+  { label: "Peradah Toabo", url: "/assets/jejaring/peradah-toabo.png" },
+  { label: "STT Parama Patalika", url: "/assets/jejaring/stt-parama-patalika.png" },
+  { label: "STT Taman Sari", url: "/assets/jejaring/stt-taman-sari.png" },
+  { label: "STT Sahitya Dharma", url: "/assets/jejaring/stt-sahitya-dharma.png" },
+  { label: "STT Dharma Laksana", url: "/assets/jejaring/stt-dharma-laksana.png" },
+  { label: "STT Yowana Dharma", url: "/assets/jejaring/stt-yowana-dharma.png" },
+  { label: "STT Karsa Bhakti", url: "/assets/jejaring/stt-karsa-bhakti.png" },
 ] as const
