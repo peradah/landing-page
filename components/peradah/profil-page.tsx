@@ -1,6 +1,3 @@
-"use client"
-
-import * as React from "react"
 import Link from "next/link"
 import { ArrowRight, Compass, Layers, MapPin } from "lucide-react"
 
@@ -9,20 +6,16 @@ import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   BERAKSI_ITEMS,
   DISTRICTS,
   METRICS,
   PHILOSOPHY,
-  type PhilosophyKey,
 } from "@/lib/peradah-data"
 
 export function ProfilPage() {
-  const [philTab, setPhilTab] = React.useState<PhilosophyKey>("nayakarana")
-
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteNavbar />
 
       <main className="pt-32 md:pt-36">
@@ -121,62 +114,34 @@ export function ProfilPage() {
             </Card>
           </div>
 
-          <Card className="rounded-[20px] border border-border bg-secondary py-7 shadow-none ring-0">
-            <CardContent className="flex flex-col gap-6">
-              <Tabs
-                value={philTab}
-                onValueChange={(value) => {
-                  if (value === "nayakarana" || value === "pancabina") {
-                    setPhilTab(value)
-                  }
-                }}
-                className="flex flex-col gap-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="font-serif text-[30px] leading-tight font-medium text-foreground">
-                    {PHILOSOPHY[philTab].heading}
-                  </h2>
-                  <TabsList className="h-10 rounded-full border border-border bg-background p-1">
-                    <TabsTrigger
-                      value="nayakarana"
-                      className="rounded-full px-4 text-[13px]"
-                    >
-                      Panca Nayakarana
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="pancabina"
-                      className="rounded-full px-4 text-[13px]"
-                    >
-                      Panca Bina
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-
-                {(["nayakarana", "pancabina"] as const).map((key) => (
-                  <TabsContent key={key} value={key}>
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-                      {PHILOSOPHY[key].items.map((item) => (
-                        <div
-                          key={item.num}
-                          className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-4"
-                        >
-                          <span className="text-[11px] font-semibold tracking-[0.06em] text-primary tabular-nums">
-                            {item.num}
-                          </span>
-                          <div className="text-[15px] font-semibold tracking-tight text-foreground">
-                            {item.name}
-                          </div>
-                          <p className="text-[13px] leading-5 text-muted-foreground">
-                            {item.desc}
-                          </p>
-                        </div>
-                      ))}
+          {(["nayakarana", "pancabina"] as const).map((key) => (
+            <div
+              key={key}
+              className="flex flex-col gap-5 rounded-[20px] border border-border bg-secondary/70 p-6 md:p-7"
+            >
+              <h2 className="font-serif text-[30px] leading-tight font-medium text-foreground">
+                {PHILOSOPHY[key].heading}
+              </h2>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+                {PHILOSOPHY[key].items.map((item) => (
+                  <div
+                    key={item.num}
+                    className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-4"
+                  >
+                    <span className="text-[11px] font-semibold tracking-[0.06em] text-primary tabular-nums">
+                      {item.num}
+                    </span>
+                    <div className="text-[15px] font-semibold tracking-tight text-foreground">
+                      {item.name}
                     </div>
-                  </TabsContent>
+                    <p className="text-[13px] leading-5 text-muted-foreground">
+                      {item.desc}
+                    </p>
+                  </div>
                 ))}
-              </Tabs>
-            </CardContent>
-          </Card>
+              </div>
+            </div>
+          ))}
 
           <div className="flex flex-col gap-5">
             <h2 className="font-serif text-[32px] leading-tight font-medium text-foreground">

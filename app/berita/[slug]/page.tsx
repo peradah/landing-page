@@ -41,7 +41,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   const related = NEWS.filter((item) => item.slug !== article.slug).slice(0, 3)
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteNavbar />
 
       <main className="pt-32 md:pt-36">
@@ -73,13 +73,13 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
               </span>
             </div>
 
-            <h1 className="font-serif text-[clamp(32px,4.4vw,48px)] leading-[1.1] font-medium tracking-[-0.025em] text-foreground">
+            <h1 className="font-serif text-[clamp(32px,4.4vw,48px)] leading-[1.1] font-medium tracking-[-0.025em] text-foreground [overflow-wrap:anywhere]">
               {article.title}
             </h1>
 
             <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <User aria-hidden="true" className="size-3.5 text-primary" />
-              <span>{article.author}</span>
+              <User aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+              <span className="[overflow-wrap:anywhere]">{article.author}</span>
             </div>
           </header>
 
@@ -91,7 +91,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             />
           </div>
 
-          <div className="mt-9 flex flex-col gap-6 text-[16.5px] leading-[1.85] text-foreground/90">
+          <div className="mt-9 flex flex-col gap-6 text-[16.5px] leading-[1.85] text-foreground/90 [overflow-wrap:anywhere]">
             {article.body.map((paragraph, index) => (
               <div key={paragraph} className="flex flex-col gap-6">
                 <p>{paragraph}</p>
@@ -132,7 +132,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
                     <img
                       src={item.image}
                       alt={item.title}
-                      className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      className="size-full object-cover transition-transform duration-250 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                     />
                   </div>
                   <div className="flex flex-col gap-2 p-5">

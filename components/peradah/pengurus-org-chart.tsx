@@ -13,11 +13,6 @@ import {
 } from "@ui-sdk/react/drawer"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input, InputClear, InputGroup } from "@ui-sdk/react/input"
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control"
 import { Separator } from "@ui-sdk/react/separator"
 import {
   createTreeController,
@@ -33,8 +28,6 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
-  GitFork,
-  ListTree,
   Mail,
   MapPin,
   Maximize2,
@@ -45,11 +38,12 @@ import {
 } from "lucide-react"
 
 import { SiteNavbar } from "@/components/peradah/site-navbar"
+import { formatCount, getInitials } from "@/lib/format"
 import {
   ALL_ORG_PEOPLE,
   countDescendants,
   DEFAULT_EXPANDED_IDS,
-  DEWAN_PEMBINA,
+  DEWAN_PENASIHAT,
   getAncestorIds,
   ORG_PEOPLE_BY_ID,
   PENGURUS_TREE,
@@ -58,14 +52,12 @@ import {
 } from "@/lib/pengurus-tree-data"
 import { cn } from "@/lib/utils"
 
-type LayoutMode = "chart" | "list"
-
-const MIN_ZOOM = 0.55
+const MIN_ZOOM = 0.35
 const MAX_ZOOM = 1.5
 const ZOOM_STEP = 0.15
 
 const TIER_CARD_STYLES: Record<OrgPerson["tier"], string> = {
-  pembina:
+  penasihat:
     "border-border bg-background/95 text-foreground hover:border-foreground/25",
   pimpinan:
     "border-foreground bg-foreground text-background shadow-[0_14px_30px_-14px_rgba(18,5,5,0.45)] hover:border-primary data-selected:ring-3 data-selected:ring-primary/35",
@@ -73,16 +65,16 @@ const TIER_CARD_STYLES: Record<OrgPerson["tier"], string> = {
     "border-border border-t-[3px] border-t-primary bg-background text-foreground shadow-[0_10px_24px_-14px_rgba(48,12,14,0.2)] hover:border-primary/50 data-selected:border-primary data-selected:ring-3 data-selected:ring-primary/15",
   bidang:
     "border-border bg-secondary text-foreground shadow-[0_6px_18px_-12px_rgba(48,12,14,0.16)] hover:border-primary/45 hover:bg-background data-selected:border-primary data-selected:bg-background data-selected:ring-3 data-selected:ring-primary/15",
-  staf:
+  anggota:
     "border-border/90 bg-background text-foreground shadow-[0_4px_12px_-8px_rgba(48,12,14,0.12)] hover:border-primary/40 data-selected:border-primary data-selected:ring-3 data-selected:ring-primary/15",
 }
 
 const CHART_WIDTH_BY_TIER: Record<OrgPerson["tier"], string> = {
-  pembina: "w-[228px]",
+  penasihat: "w-[224px]",
   pimpinan: "w-[264px]",
-  harian: "w-[214px]",
-  bidang: "w-[184px]",
-  staf: "w-[180px]",
+  harian: "w-[202px]",
+  bidang: "w-[186px]",
+  anggota: "w-[182px]",
 }
 
 function clampZoom(value: number) {
@@ -91,18 +83,21 @@ function clampZoom(value: number) {
 
 interface OrgBranchProps {
   person: OrgPerson
-  layout: LayoutMode
   matchedIds: Set<string> | null
   focusedId: string | null
 }
 
-function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
+function OrgBranch({ person, matchedIds, focusedId }: OrgBranchProps) {
   const hasChildren = Boolean(person.children && person.children.length > 0)
   const descendantCount = countDescendants(person)
   const isMatched = matchedIds ? matchedIds.has(person.id) : true
   const isFocused = focusedId === person.id
   const isPimpinan = person.tier === "pimpinan"
-  const isStaf = person.tier === "staf"
+  const isAnggota = person.tier === "anggota"
+  const cardMeta =
+    person.tier === "harian" || person.tier === "bidang"
+      ? person.division
+      : person.tierLabel
 
   return (
     <TreeItem
@@ -113,26 +108,16 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
       <TreeItemLabel
         data-person-id={person.id}
         className={cn(
-          "group relative flex cursor-pointer rounded-2xl border text-left transition-[background-color,border-color,box-shadow,opacity] duration-200 select-none",
+          "group relative flex cursor-pointer flex-col gap-2.5 rounded-2xl border p-3.5 text-left transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-(--ease-out) active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 select-none",
           TIER_CARD_STYLES[person.tier],
-          layout === "chart"
-            ? cn(
-                "flex-col gap-2.5 p-3.5",
-                isStaf && "gap-2 px-3 py-2.5",
-                CHART_WIDTH_BY_TIER[person.tier]
-              )
-            : "w-full flex-row items-center gap-3.5 px-4 py-3",
+          isAnggota && "gap-2 px-3 py-2.5",
+          CHART_WIDTH_BY_TIER[person.tier],
           matchedIds && !isMatched && "opacity-35",
           (isFocused || (matchedIds && isMatched)) &&
             "ring-3 ring-primary/40 border-primary"
         )}
       >
-        <div
-          className={cn(
-            "flex items-center gap-2.5",
-            layout === "list" && "min-w-0 flex-1 gap-3"
-          )}
-        >
+        <div className="flex items-center gap-2.5">
           <Avatar
             aria-hidden="true"
             className={cn(
@@ -141,7 +126,7 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
                 ? "size-11 border-white/20 bg-primary text-base text-primary-foreground"
                 : person.tier === "harian"
                   ? "size-9 border-primary/20 bg-accent text-sm text-accent-foreground"
-                  : isStaf
+                  : isAnggota
                     ? "size-8 border-border bg-secondary text-xs text-foreground"
                     : "size-9 border-border bg-background text-sm text-primary"
             )}
@@ -151,11 +136,12 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
 
           <div className="min-w-0 flex-1">
             <div
+              title={person.name}
               className={cn(
-                "truncate font-sans leading-tight font-semibold tracking-tight",
+                "truncate font-sans leading-snug font-semibold tracking-tight",
                 isPimpinan
                   ? "text-[15px] text-background"
-                  : isStaf
+                  : isAnggota
                     ? "text-[12.5px] text-foreground"
                     : "text-[13.5px] text-foreground"
               )}
@@ -163,11 +149,12 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
               {person.name}
             </div>
             <div
+              title={person.role}
               className={cn(
-                "mt-0.5 line-clamp-2 leading-snug font-medium",
+                "mt-0.5 line-clamp-2 leading-snug font-medium [overflow-wrap:anywhere]",
                 isPimpinan
                   ? "text-xs text-background/80"
-                  : isStaf
+                  : isAnggota
                     ? "text-[11px] text-muted-foreground"
                     : "text-[11.5px] text-primary"
               )}
@@ -177,25 +164,21 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
           </div>
         </div>
 
-        <div
-          className={cn(
-            "flex items-center justify-between gap-2",
-            layout === "list" && "shrink-0"
-          )}
-        >
+        <div className="flex min-w-0 items-center justify-between gap-2">
           <span
+            title={cardMeta}
             className={cn(
-              "truncate text-[11px] font-medium",
+              "min-w-0 truncate text-[11px] font-medium",
               isPimpinan ? "text-background/70" : "text-muted-foreground"
             )}
           >
-            {layout === "list" ? person.division : person.tierLabel}
+            {cardMeta}
           </span>
 
           {hasChildren ? (
             <TreeItemIndicator
               className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors",
+                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold tabular-nums transition-colors",
                 isPimpinan
                   ? "border-white/20 bg-white/10 text-background hover:bg-white/20"
                   : "border-border bg-background text-foreground hover:border-primary/40 hover:text-primary"
@@ -204,9 +187,9 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
               <ChevronRight
                 data-org-chevron=""
                 aria-hidden="true"
-                className="size-3"
+                className="size-3 shrink-0"
               />
-              <span>{descendantCount}</span>
+              <span>{formatCount(descendantCount)}</span>
             </TreeItemIndicator>
           ) : (
             <span
@@ -225,7 +208,6 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
             <OrgBranch
               key={child.id}
               person={child}
-              layout={layout}
               matchedIds={matchedIds}
               focusedId={focusedId}
             />
@@ -238,7 +220,6 @@ function OrgBranch({ person, layout, matchedIds, focusedId }: OrgBranchProps) {
 
 export function PengurusOrgChart() {
   const [treeController] = React.useState(() => createTreeController())
-  const [layout, setLayout] = React.useState<LayoutMode>("chart")
   const [expanded, setExpanded] = React.useState<string[]>(DEFAULT_EXPANDED_IDS)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [drawerMemberId, setDrawerMemberId] = React.useState<string | null>(null)
@@ -295,7 +276,7 @@ export function PengurusOrgChart() {
     const observer = new ResizeObserver(updateSize)
     observer.observe(content)
     return () => observer.disconnect()
-  }, [layout, expanded])
+  }, [expanded])
 
   React.useEffect(() => {
     if (hasCenteredRef.current || canvasSize.width === 0) return
@@ -406,7 +387,7 @@ export function PengurusOrgChart() {
       setDrawerMemberId(person.id)
       setDrawerOpen(true)
 
-      if (person.tier !== "pembina") {
+      if (person.tier !== "penasihat") {
         setSelectedId(person.id)
         const ancestors = getAncestorIds(person.id)
         if (ancestors.length > 0) {
@@ -440,7 +421,7 @@ export function PengurusOrgChart() {
 
     const neededExpanded = new Set(expanded)
     for (const person of ALL_ORG_PEOPLE) {
-      if (person.tier === "pembina") continue
+      if (person.tier === "penasihat") continue
       const haystack =
         `${person.name} ${person.role} ${person.division} ${person.district} ${person.tierLabel}`.toLowerCase()
       if (haystack.includes(query)) {
@@ -466,10 +447,13 @@ export function PengurusOrgChart() {
 
     window.requestAnimationFrame(() => {
       const overflowX = vp.scrollWidth - vp.clientWidth
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
       vp.scrollTo({
         left: Math.max(0, overflowX / 2),
         top: 0,
-        behavior: "smooth",
+        behavior: reduced ? "auto" : "smooth",
       })
     })
   }
@@ -526,21 +510,33 @@ export function PengurusOrgChart() {
   const directReports = activePerson?.children ?? []
 
   return (
-    <div className="org-canvas-grid relative h-dvh w-screen overflow-hidden text-foreground">
+    <div className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
+      <div
+        className="org-horizon-mask pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <img
+          src="/assets/hero-horizon.jpg"
+          alt=""
+          className="relative z-0 size-full object-cover object-bottom"
+        />
+      </div>
+
       <SiteNavbar />
 
-      <div className="pointer-events-none fixed inset-x-0 top-[82px] z-30 flex justify-center px-4">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(5.125rem+env(safe-area-inset-top,0px))] z-30 flex justify-center px-4">
         <div className="pointer-events-auto flex w-full max-w-[920px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/85 bg-background/94 px-3 py-2 shadow-[0_12px_32px_-12px_rgba(18,5,5,0.12)] backdrop-blur-md">
           <div ref={searchBoxRef} className="relative min-w-[200px] flex-1">
             <Field className="flex items-center">
               <FieldLabel className="sr-only">Cari pengurus</FieldLabel>
-              <InputGroup className="flex h-9 w-full max-w-[360px] items-center gap-2 rounded-full border border-border bg-secondary px-3 focus-within:border-primary focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/15">
+              <InputGroup className="flex h-9 w-full max-w-[360px] items-center gap-2 rounded-xl border border-border bg-secondary px-3 focus-within:border-primary focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/15">
                 <Search
                   aria-hidden="true"
                   className="size-3.5 shrink-0 text-muted-foreground"
                 />
                 <Input
                   type="search"
+                  enterKeyHint="search"
                   value={searchQuery}
                   onValueChange={handleSearchChange}
                   onFocus={() => {
@@ -555,11 +551,11 @@ export function PengurusOrgChart() {
                     }
                   }}
                   placeholder="Cari nama, jabatan, atau bidang..."
-                  className="w-full bg-transparent text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  className="w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none md:text-[13px]"
                 />
                 <InputClear
                   aria-label="Hapus pencarian pengurus"
-                  className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <X aria-hidden="true" className="size-3" />
                 </InputClear>
@@ -569,7 +565,7 @@ export function PengurusOrgChart() {
             {searchMenuOpen && normalizedQuery && (
               <div className="absolute top-11 left-0 z-50 w-full max-w-[360px] overflow-hidden rounded-2xl border border-border bg-background p-1.5 shadow-[0_18px_40px_-14px_rgba(18,5,5,0.22)]">
                 {searchMatches.length > 0 ? (
-                  <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                  <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto [overscroll-behavior:contain]">
                     {searchMatches.slice(0, 8).map((person) => (
                       <Button
                         key={person.id}
@@ -581,7 +577,9 @@ export function PengurusOrgChart() {
                           aria-hidden="true"
                           className="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-secondary font-serif text-xs font-semibold text-primary"
                         >
-                          <AvatarFallback>{person.initials}</AvatarFallback>
+                          <AvatarFallback>
+                            {person.initials || getInitials(person.name)}
+                          </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-xs font-semibold text-foreground">
@@ -597,6 +595,11 @@ export function PengurusOrgChart() {
                         />
                       </Button>
                     ))}
+                    {searchMatches.length > 8 && (
+                      <div className="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                        +{formatCount(searchMatches.length - 8)} lainnya
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="px-3 py-2.5 text-xs text-muted-foreground">
@@ -608,36 +611,9 @@ export function PengurusOrgChart() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <SegmentedControl
-              aria-label="Tampilan struktur pengurus"
-              value={layout}
-              onValueChange={(next) => {
-                if (next === "chart" || next === "list") {
-                  setLayout(next)
-                }
-              }}
-              className="org-segmented h-9 rounded-full border border-border bg-secondary p-1"
-            >
-              <SegmentedControlIndicator />
-              <SegmentedControlItem
-                value="chart"
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted-foreground transition-colors data-checked:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <GitFork aria-hidden="true" className="size-3.5" />
-                Bagan
-              </SegmentedControlItem>
-              <SegmentedControlItem
-                value="list"
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted-foreground transition-colors data-checked:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <ListTree aria-hidden="true" className="size-3.5" />
-                Daftar
-              </SegmentedControlItem>
-            </SegmentedControl>
-
             <Button
               onClick={() => treeController.expandAll()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-[background-color,border-color,transform] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ChevronsUpDown aria-hidden="true" className="size-3.5" />
               Buka Semua
@@ -645,7 +621,7 @@ export function PengurusOrgChart() {
 
             <Button
               onClick={() => setExpanded(DEFAULT_EXPANDED_IDS)}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-[background-color,border-color,transform] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ChevronsDownUp aria-hidden="true" className="size-3.5" />
               Ringkas
@@ -661,7 +637,7 @@ export function PengurusOrgChart() {
         onPointerUp={endPan}
         onPointerCancel={endPan}
         className={cn(
-          "h-full w-full overflow-auto pt-44 pb-24 px-10",
+          "relative z-10 h-full w-full overflow-auto pt-44 pb-24 px-10 [overscroll-behavior:contain]",
           isPanning ? "cursor-grabbing select-none" : "cursor-grab"
         )}
       >
@@ -685,9 +661,54 @@ export function PengurusOrgChart() {
               transformOrigin: "top center",
             }}
           >
-            <div className="flex w-full max-w-[740px] flex-col items-center">
-              <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
-                {DEWAN_PEMBINA.map((advisor) => {
+            <div className="flex w-full max-w-[920px] flex-col items-center">
+              {DEWAN_PENASIHAT[0] && (() => {
+                const chair = DEWAN_PENASIHAT[0]
+                const isMatched = matchedIds ? matchedIds.has(chair.id) : true
+                const isSelected = drawerMemberId === chair.id && drawerOpen
+                const isFocused = focusedId === chair.id
+                return (
+                  <Button
+                    key={chair.id}
+                    data-person-id={chair.id}
+                    aria-label={`Buka profil ${chair.name}, ${chair.role}`}
+                    onClick={() => openPersonDrawer(chair.id)}
+                    className={cn(
+                      "flex w-[260px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border bg-background/95 px-4 py-3 text-left transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-(--ease-out) hover:border-primary/50 hover:bg-background active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                      (isSelected || isFocused) &&
+                        "border-solid border-primary ring-3 ring-primary/15",
+                      matchedIds && !isMatched && "opacity-35",
+                      matchedIds && isMatched && "ring-2 ring-primary/40"
+                    )}
+                  >
+                    <Avatar
+                      aria-hidden="true"
+                      className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-secondary font-serif text-xs font-semibold text-foreground"
+                    >
+                      <AvatarFallback>{chair.initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div
+                        title={chair.name}
+                        className="truncate text-[13px] font-semibold text-foreground"
+                      >
+                        {chair.name}
+                      </div>
+                      <div className="truncate text-[11px] font-medium text-primary">
+                        {chair.role}
+                      </div>
+                    </div>
+                  </Button>
+                )
+              })()}
+
+              <div
+                aria-hidden="true"
+                className="h-4 w-0 border-l-[1.5px] border-dashed border-(--org-line)"
+              />
+
+              <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {DEWAN_PENASIHAT.slice(1).map((advisor) => {
                   const isMatched = matchedIds ? matchedIds.has(advisor.id) : true
                   const isSelected = drawerMemberId === advisor.id && drawerOpen
                   const isFocused = focusedId === advisor.id
@@ -698,7 +719,7 @@ export function PengurusOrgChart() {
                       aria-label={`Buka profil ${advisor.name}, ${advisor.role}`}
                       onClick={() => openPersonDrawer(advisor.id)}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border bg-background/95 px-3.5 py-2.5 text-left transition-[background-color,border-color,box-shadow,opacity] duration-200 hover:border-primary/50 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                        "flex cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-border bg-background/95 px-3 py-2 text-left transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-(--ease-out) hover:border-primary/50 hover:bg-background active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                         (isSelected || isFocused) &&
                           "border-solid border-primary ring-3 ring-primary/15",
                         matchedIds && !isMatched && "opacity-35",
@@ -707,15 +728,18 @@ export function PengurusOrgChart() {
                     >
                       <Avatar
                         aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-secondary font-serif text-xs font-semibold text-foreground"
+                        className="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-secondary font-serif text-[11px] font-semibold text-foreground"
                       >
                         <AvatarFallback>{advisor.initials}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[12.5px] font-semibold text-foreground">
+                        <div
+                          title={advisor.name}
+                          className="truncate text-[12px] font-semibold text-foreground"
+                        >
                           {advisor.name}
                         </div>
-                        <div className="truncate text-[11px] font-medium text-muted-foreground">
+                        <div className="truncate text-[10.5px] font-medium text-muted-foreground">
                           {advisor.role}
                         </div>
                       </div>
@@ -744,12 +768,11 @@ export function PengurusOrgChart() {
               onExpandedChange={setExpanded}
               expandOnPress={false}
               onAction={(value) => openPersonDrawer(value, true)}
-              data-layout={layout}
+              data-layout="chart"
               className="org-tree"
             >
               <OrgBranch
                 person={PENGURUS_TREE}
-                layout={layout}
                 matchedIds={matchedIds}
                 focusedId={focusedId}
               />
@@ -761,13 +784,13 @@ export function PengurusOrgChart() {
       <div
         role="group"
         aria-label="Kontrol zoom bagan"
-        className="fixed right-5 bottom-5 z-30 flex items-center gap-1 rounded-full border border-border bg-background/95 p-1 shadow-[0_12px_30px_-10px_rgba(18,5,5,0.18)] backdrop-blur-md"
+        className="fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center gap-1 rounded-xl border border-border bg-background/95 p-1 shadow-[0_12px_30px_-10px_rgba(18,5,5,0.18)] backdrop-blur-md"
       >
         <Button
           aria-label="Perkecil bagan"
           disabled={zoom <= MIN_ZOOM}
           onClick={() => setZoom((prev) => clampZoom(prev - ZOOM_STEP))}
-          className="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Minus aria-hidden="true" className="size-3.5" />
         </Button>
@@ -775,7 +798,7 @@ export function PengurusOrgChart() {
         <Button
           aria-label="Reset zoom ke 100%"
           onClick={() => setZoom(1)}
-          className="inline-flex h-8 min-w-[52px] cursor-pointer items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex h-8 min-w-[52px] cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {Math.round(zoom * 100)}%
         </Button>
@@ -784,7 +807,7 @@ export function PengurusOrgChart() {
           aria-label="Perbesar bagan"
           disabled={zoom >= MAX_ZOOM}
           onClick={() => setZoom((prev) => clampZoom(prev + ZOOM_STEP))}
-          className="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Plus aria-hidden="true" className="size-3.5" />
         </Button>
@@ -798,7 +821,7 @@ export function PengurusOrgChart() {
         <Button
           aria-label="Sesuaikan ke layar"
           onClick={handleFitToScreen}
-          className="grid size-8 cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Maximize2 aria-hidden="true" className="size-3.5" />
         </Button>
@@ -852,79 +875,97 @@ export function PengurusOrgChart() {
 
                 <DrawerClose
                   aria-label="Tutup panel profil"
-                  className="grid size-9 cursor-pointer place-items-center rounded-full bg-background/92 text-foreground shadow-xs transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="grid size-9 cursor-pointer place-items-center rounded-full bg-background/92 text-foreground shadow-xs transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-background active:scale-[0.95] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <X aria-hidden="true" className="size-4" />
                 </DrawerClose>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 [overscroll-behavior:contain]">
                 <div className="flex flex-col gap-1">
-                  <DrawerTitle className="font-serif text-[28px] leading-tight font-medium text-foreground">
+                  <DrawerTitle className="font-serif text-[28px] leading-tight font-medium text-foreground [overflow-wrap:anywhere]">
                     {activePerson.name}
                   </DrawerTitle>
-                  <DrawerDescription className="text-sm font-semibold text-primary">
-                    {activePerson.role} · {activePerson.division}
+                  <DrawerDescription className="text-sm font-semibold text-primary [overflow-wrap:anywhere]">
+                    {activePerson.role}
+                    {activePerson.division ? ` · ${activePerson.division}` : ""}
                   </DrawerDescription>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-2 rounded-2xl border border-border bg-secondary/70 p-3.5 text-xs text-muted-foreground sm:grid-cols-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
                     <MapPin
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 text-primary"
+                      className="mt-0.5 size-3.5 shrink-0 text-primary"
                     />
-                    <span>Kec. {activePerson.district}, Mamuju</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {activePerson.district}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
                     <Calendar
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 text-primary"
+                      className="mt-0.5 size-3.5 shrink-0 text-primary"
                     />
-                    <span>{activePerson.schedule}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {activePerson.schedule ?? `Periode ${activePerson.period}`}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2 sm:col-span-2">
-                    <Mail
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-primary"
-                    />
-                    <span className="truncate">{activePerson.email}</span>
+                  {activePerson.email && (
+                    <div className="flex min-w-0 items-start gap-2 sm:col-span-2">
+                      <Mail
+                        aria-hidden="true"
+                        className="mt-0.5 size-3.5 shrink-0 text-primary"
+                      />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        {activePerson.email}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {(activePerson.bio || activePerson.focus) && (
+                  <div className="mt-5 flex flex-col gap-2">
+                    <h3 className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      Profil &amp; Mandat
+                    </h3>
+                    {activePerson.bio && (
+                      <p className="text-[13.5px] leading-6 text-foreground/90 [overflow-wrap:anywhere]">
+                        {activePerson.bio}
+                      </p>
+                    )}
+                    {activePerson.focus && (
+                      <p className="rounded-xl bg-accent/60 px-3.5 py-2.5 text-[13px] leading-5 font-medium text-accent-foreground [overflow-wrap:anywhere]">
+                        Fokus utama: {activePerson.focus}
+                      </p>
+                    )}
                   </div>
-                </div>
+                )}
 
-                <div className="mt-5 flex flex-col gap-2">
-                  <h3 className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                    Profil &amp; Mandat
-                  </h3>
-                  <p className="text-[13.5px] leading-6 text-foreground/90">
-                    {activePerson.bio}
-                  </p>
-                  <p className="rounded-xl bg-accent/60 px-3.5 py-2.5 text-[13px] leading-5 font-medium text-accent-foreground">
-                    Fokus utama: {activePerson.focus}
-                  </p>
-                </div>
-
-                <Separator aria-hidden="true" className="my-5 h-px bg-border" />
-
-                <div className="flex flex-col gap-2.5">
-                  <h3 className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                    Tugas &amp; Tanggung Jawab
-                  </h3>
-                  <ul className="flex flex-col gap-2">
-                    {activePerson.responsibilities.map((task) => (
-                      <li
-                        key={task}
-                        className="flex items-start gap-2.5 text-[13px] leading-5 text-muted-foreground"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
-                        />
-                        <span>{task}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                {activePerson.responsibilities.length > 0 && (
+                  <>
+                    <Separator aria-hidden="true" className="my-5 h-px bg-border" />
+                    <div className="flex flex-col gap-2.5">
+                      <h3 className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                        Tugas &amp; Tanggung Jawab
+                      </h3>
+                      <ul className="flex flex-col gap-2">
+                        {activePerson.responsibilities.map((task) => (
+                          <li
+                            key={task}
+                            className="flex items-start gap-2.5 text-[13px] leading-5 text-muted-foreground [overflow-wrap:anywhere]"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
+                            />
+                            <span className="min-w-0">{task}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </>
+                )}
 
                 {(parentPerson || directReports.length > 0) && (
                   <>
@@ -1003,8 +1044,8 @@ export function PengurusOrgChart() {
                 )}
               </div>
 
-              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-secondary/40 px-6 py-4">
-                {activePerson.tier !== "pembina" ? (
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-secondary/40 px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+                {activePerson.tier !== "penasihat" ? (
                   <Button
                     onClick={() => {
                       const targetId = activePerson.id
@@ -1013,16 +1054,16 @@ export function PengurusOrgChart() {
                       treeController.reveal(targetId)
                       scrollNodeIntoCenter(targetId, false)
                     }}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-4 text-xs font-semibold text-foreground transition-[background-color,border-color,transform] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     Fokus di Bagan
                   </Button>
                 ) : (
                   <span className="text-xs text-muted-foreground">
-                    Unsur Dewan Pembina
+                    Unsur Dewan Penasihat
                   </span>
                 )}
-                <DrawerClose className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <DrawerClose className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                   Selesai
                 </DrawerClose>
               </div>

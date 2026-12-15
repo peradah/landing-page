@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Cormorant_Garamond, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google"
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -27,6 +27,17 @@ export const metadata: Metadata = {
   title: "Peradah Mamuju — BERAKSI · Pemuda Hindu Kabupaten Mamuju",
   description:
     "DPK Peradah Indonesia Kabupaten Mamuju — BERAKSI (BERkarakter, Aktif, Kolaboratif, Solutif, Inspiratif). Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan.",
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#120505" },
+  ],
 }
 
 export default function RootLayout({

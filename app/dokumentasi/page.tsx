@@ -1,4 +1,3 @@
-import * as React from "react"
 import type { Metadata } from "next"
 
 import { DokumentasiGallery } from "@/components/peradah/dokumentasi-gallery"
@@ -10,9 +9,5 @@ export const metadata: Metadata = {
 }
 
 export default function DokumentasiPage() {
-  return (
-    <React.Suspense fallback={<div className="min-h-screen bg-background" />}>
-      <DokumentasiGallery />
-    </React.Suspense>
-  )
+  return <DokumentasiGallery />
 }

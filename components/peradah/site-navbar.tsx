@@ -30,7 +30,7 @@ export function SiteNavbar() {
   }, [])
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-5 z-40 flex justify-center px-4">
+    <header className="pointer-events-none fixed inset-x-0 top-[calc(1.25rem+env(safe-area-inset-top,0px))] z-40 flex justify-center px-4">
       <nav
         aria-label="Navigasi utama"
         className={cn(
@@ -42,18 +42,20 @@ export function SiteNavbar() {
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 whitespace-nowrap focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex min-w-0 items-center gap-2.5 whitespace-nowrap focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <img
             src="/assets/logo-peradah.png"
             alt="Logo Peradah Indonesia"
-            className="size-9 rounded-full object-contain"
+            width={36}
+            height={36}
+            className="size-9 shrink-0 rounded-full object-contain"
           />
-          <span className="flex flex-col leading-tight">
-            <span className="text-sm font-semibold tracking-tight text-foreground">
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-sm font-semibold tracking-tight text-foreground">
               Peradah Mamuju
             </span>
-            <span className="text-[10px] font-semibold tracking-[0.08em] text-primary uppercase">
+            <span className="truncate text-[10px] font-semibold tracking-[0.08em] text-primary uppercase">
               BERAKSI
             </span>
           </span>
@@ -72,7 +74,7 @@ export function SiteNavbar() {
                 className={cn(
                   "rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   isActive
-                    ? "bg-secondary font-semibold text-foreground"
+                    ? "bg-secondary text-foreground"
                     : "text-muted-foreground"
                 )}
               >
@@ -104,13 +106,18 @@ export function SiteNavbar() {
             >
               <Menu />
             </SheetTrigger>
-            <SheetContent side="right" className="flex flex-col gap-6 p-6">
+            <SheetContent
+              side="right"
+              className="flex flex-col gap-6 px-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+            >
               <SheetHeader className="p-0">
                 <SheetTitle className="flex items-center gap-2.5 font-sans text-base font-semibold">
                   <img
                     src="/assets/logo-peradah.png"
                     alt="Logo Peradah Indonesia"
-                    className="size-8 rounded-full object-contain"
+                    width={32}
+                    height={32}
+                    className="size-8 shrink-0 rounded-full object-contain"
                   />
                   Peradah Mamuju
                 </SheetTitle>

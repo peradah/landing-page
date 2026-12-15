@@ -44,7 +44,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import {
   AGENDAS,
@@ -53,12 +52,10 @@ import {
   GALLERY,
   METRICS,
   NEWS,
-  PROGRAMS,
   PURPOSES,
   SOCIAL_LINKS,
-  type GalleryFilterKey,
-  type ProgramFilterKey,
 } from "@/lib/peradah-data"
+import { PROGRAM_DIVISIONS } from "@/lib/program-data"
 import { cn } from "@/lib/utils"
 
 interface ModalPayload {
@@ -107,8 +104,6 @@ function SocialIcon({ id }: { id: string }) {
 }
 
 export function PeradahLandingPage() {
-  const [progFilter, setProgFilter] = React.useState<ProgramFilterKey>("all")
-  const [galleryFilter, setGalleryFilter] = React.useState<GalleryFilterKey>("all")
   const [modalData, setModalData] = React.useState<ModalPayload | null>(null)
 
   const [nama, setNama] = React.useState("")
@@ -214,29 +209,16 @@ export function PeradahLandingPage() {
     }
   }, [])
 
-  const filteredPrograms = React.useMemo(
-    () =>
-      progFilter === "all"
-        ? PROGRAMS
-        : PROGRAMS.filter((p) => p.filterKey === progFilter),
-    [progFilter]
-  )
-
-  const filteredGallery = React.useMemo(
-    () =>
-      galleryFilter === "all"
-        ? GALLERY
-        : GALLERY.filter((g) => g.category === galleryFilter),
-    [galleryFilter]
-  )
-
   const handleAgendaRsvp = (agendaTitle: string) => {
     setKeperluan("Pendaftaran Agenda Kegiatan")
     setPesan(
       `Om Swastyastu, saya ingin mendaftar untuk agenda: ${agendaTitle}.`
     )
-    document.getElementById("kontak")?.scrollIntoView({ behavior: "smooth" })
-    window.setTimeout(() => nameInputRef.current?.focus(), 450)
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    document
+      .getElementById("kontak")
+      ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" })
+    window.setTimeout(() => nameInputRef.current?.focus(), reduced ? 0 : 450)
   }
 
   const handleContactSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -259,7 +241,7 @@ export function PeradahLandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteNavbar />
 
       <main id="beranda">
@@ -380,101 +362,87 @@ export function PeradahLandingPage() {
 
         <section id="program" className="pt-20 md:pt-28">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <Tabs
-              value={progFilter}
-              onValueChange={(value) => {
-                if (
-                  value === "all" ||
-                  value === "Bina Dharma" ||
-                  value === "Bina Warga" ||
-                  value === "Bina Kriya" ||
-                  value === "Bina Karya"
-                ) {
-                  setProgFilter(value)
-                }
-              }}
-              className="flex flex-col gap-10"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                  Arah Karya Berbasis <em className="text-primary italic">Panca Bina</em>
-                </h2>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+                Program Kerja <em className="text-primary italic">2026–2029</em>
+              </h2>
+              <Button
+                render={<Link href="/program" />}
+                variant="outline"
+                className="h-10 rounded-full px-4 text-[13px]"
+              >
+                Semua Program
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            </div>
 
-                <TabsList className="flex h-auto flex-wrap rounded-full border border-border bg-secondary p-1">
-                  <TabsTrigger value="all" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Semua
-                  </TabsTrigger>
-                  <TabsTrigger value="Bina Dharma" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Bina Dharma
-                  </TabsTrigger>
-                  <TabsTrigger value="Bina Warga" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Bina Warga
-                  </TabsTrigger>
-                  <TabsTrigger value="Bina Kriya" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Bina Kriya
-                  </TabsTrigger>
-                  <TabsTrigger value="Bina Karya" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                    Karya &amp; Sandhiwani
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredPrograms.map((program) => (
-                  <Card
-                    key={program.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-border bg-background p-3 shadow-none ring-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25"
-                  >
-                    <div className="flex flex-col gap-3.5">
-                      <div className="relative h-46 overflow-hidden rounded-xl bg-secondary">
-                        <img
-                          src={program.image}
-                          alt={program.title}
-                          className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <Badge
-                          variant="secondary"
-                          className="absolute top-2.5 right-2.5 h-auto rounded-full bg-background/92 px-2.5 py-1 text-[11px] font-semibold text-foreground"
-                        >
-                          {program.pillar}
-                        </Badge>
-                        <span className="absolute bottom-2.5 left-2.5 rounded-full bg-foreground/65 px-2.5 py-1 text-[11px] font-medium text-background backdrop-blur-sm">
-                          {program.schedule}
-                        </span>
-                      </div>
-
-                      <CardHeader className="px-1.5 py-0">
-                        <CardTitle className="font-sans text-[17px] leading-6 font-semibold tracking-tight">
-                          {program.title}
-                        </CardTitle>
-                        <CardDescription className="text-[13.5px] leading-[21px]">
-                          {program.summary}
-                        </CardDescription>
-                      </CardHeader>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PROGRAM_DIVISIONS.map((division) => (
+                <Card
+                  key={division.id}
+                  className="group flex flex-col justify-between rounded-2xl border border-border bg-background p-5 shadow-none ring-0 transition-[transform,border-color] duration-200 ease-(--ease-out) hover:-translate-y-0.5 hover:border-foreground/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                >
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-primary">
+                        {division.num}
+                      </span>
+                      <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+                        {division.items.length} Program
+                      </span>
                     </div>
 
-                    <CardFooter className="mt-4 flex flex-col gap-3 px-1.5 pt-0 pb-1">
-                      <Separator />
-                      <Button
-                        variant="ghost"
-                        className="h-8 w-full justify-between px-0 text-[13px] font-semibold text-foreground hover:bg-transparent hover:text-primary"
-                        onClick={() =>
-                          setModalData({
-                            image: program.image,
-                            eyebrow: `${program.pillar} · ${program.schedule}`,
-                            title: program.title,
-                            paragraphs: program.detail,
-                          })
-                        }
-                      >
-                        Lihat detail program
-                        <ArrowRight data-icon="inline-end" />
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-            </Tabs>
+                    <CardHeader className="p-0">
+                      <CardTitle className="font-sans text-[16px] leading-snug font-semibold tracking-tight text-foreground">
+                        {division.shortName}
+                      </CardTitle>
+                      <CardDescription className="line-clamp-3 text-[13px] leading-5">
+                        {division.policy}
+                      </CardDescription>
+                    </CardHeader>
+
+                    <ul className="flex flex-col gap-1.5 pt-1 text-xs text-foreground/80">
+                      {division.items.slice(0, 2).map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex items-start gap-2 leading-snug"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="mt-1.5 size-1 shrink-0 rounded-full bg-primary"
+                          />
+                          <span className="line-clamp-1">{item.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <CardFooter className="mt-5 flex flex-col gap-3 p-0">
+                    <Separator />
+                    <Button
+                      variant="ghost"
+                      className="h-8 w-full justify-between px-0 text-[12.5px] font-semibold text-foreground hover:bg-transparent hover:text-primary"
+                      onClick={() =>
+                        setModalData({
+                          eyebrow: `Bidang ${division.num} · ${division.wakilKetuaName} & ${division.koordinatorName}`,
+                          title: division.name,
+                          paragraphs: [
+                            division.policy,
+                            ...division.items.map(
+                              (item) =>
+                                `${item.no}. ${item.title} (${item.timeline}) — ${item.objective} Target: ${item.target}`
+                            ),
+                          ],
+                        })
+                      }
+                    >
+                      Lihat {division.items.length} program
+                      <ArrowRight data-icon="inline-end" />
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -502,15 +470,15 @@ export function PeradahLandingPage() {
                     href={`/berita/${item.slug}`}
                     className="group block rounded-2xl border border-border bg-background p-4 transition-colors hover:border-foreground/25"
                   >
-                    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[180px_1fr]">
+                    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
                       <div className="h-36 overflow-hidden rounded-xl bg-secondary">
                         <img
                           src={item.image}
                           alt={item.title}
-                          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                          className="size-full object-cover transition-transform duration-250 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         />
                       </div>
-                      <div className="flex flex-col gap-2">
+                      <div className="flex min-w-0 flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span className="font-semibold text-primary">
                             {item.category}
@@ -520,10 +488,10 @@ export function PeradahLandingPage() {
                           <span>·</span>
                           <span>{item.readTime}</span>
                         </div>
-                        <h3 className="text-[17px] leading-[23px] font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                        <h3 className="line-clamp-2 text-[17px] leading-[23px] font-semibold tracking-tight text-foreground transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
                           {item.title}
                         </h3>
-                        <p className="text-[13.5px] leading-5 text-muted-foreground">
+                        <p className="line-clamp-2 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
                           {item.excerpt}
                         </p>
                         <span className="inline-flex items-center gap-1 pt-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
@@ -546,7 +514,7 @@ export function PeradahLandingPage() {
                   {AGENDAS.map((agenda) => (
                     <div
                       key={agenda.id}
-                      className="grid grid-cols-[56px_1fr] items-start gap-3.5 rounded-2xl border border-border bg-background p-3.5"
+                      className="grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-background p-3.5"
                     >
                       <div className="rounded-xl border border-[#ecd1d3] bg-gradient-to-br from-[#fdf2f2] to-[#f5d8da] px-1 py-2 text-center tabular-nums">
                         <span className="block text-[19px] leading-tight font-semibold text-foreground">
@@ -556,17 +524,17 @@ export function PeradahLandingPage() {
                           {agenda.month}
                         </span>
                       </div>
-                      <div className="flex flex-col gap-1.5">
-                        <h4 className="text-[14.5px] leading-5 font-semibold text-foreground">
+                      <div className="flex min-w-0 flex-col gap-1.5">
+                        <h4 className="text-[14.5px] leading-5 font-semibold text-foreground [overflow-wrap:anywhere]">
                           {agenda.title}
                         </h4>
-                        <p className="text-[12.5px] text-muted-foreground">
+                        <p className="text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">
                           {agenda.location}
                         </p>
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <Badge
                             variant="secondary"
-                            className="h-auto rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground"
+                            className="h-auto shrink-0 whitespace-nowrap rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground"
                           >
                             {agenda.status}
                           </Badge>
@@ -591,96 +559,52 @@ export function PeradahLandingPage() {
 
         <section id="dokumentasi" className="pt-20 md:pt-28">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <Tabs
-              value={galleryFilter}
-              onValueChange={(value) => {
-                if (
-                  value === "all" ||
-                  value === "Dharma" ||
-                  value === "Kaderisasi" ||
-                  value === "Sosial" ||
-                  value === "Budaya"
-                ) {
-                  setGalleryFilter(value)
-                }
-              }}
-              className="flex flex-col gap-10"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                  Jejak Langkah &amp; <em className="text-primary italic">Kebersamaan</em>
-                </h2>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+                Jejak Langkah &amp; <em className="text-primary italic">Kebersamaan</em>
+              </h2>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <TabsList className="flex h-auto flex-wrap rounded-full border border-border bg-secondary p-1">
-                    <TabsTrigger value="all" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                      Semua
-                    </TabsTrigger>
-                    <TabsTrigger value="Dharma" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                      Dharma
-                    </TabsTrigger>
-                    <TabsTrigger value="Kaderisasi" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                      Kaderisasi
-                    </TabsTrigger>
-                    <TabsTrigger value="Sosial" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                      Sosial &amp; Alam
-                    </TabsTrigger>
-                    <TabsTrigger value="Budaya" className="rounded-full px-3.5 py-1.5 text-[13px]">
-                      Budaya
-                    </TabsTrigger>
-                  </TabsList>
+              <Button
+                render={<Link href="/dokumentasi" />}
+                variant="outline"
+                className="h-10 rounded-full px-4 text-[13px]"
+              >
+                Buka Galeri
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            </div>
 
-                  <Button
-                    render={<Link href="/dokumentasi" />}
-                    variant="outline"
-                    className="h-10 rounded-full px-4 text-[13px]"
+            <div className="grid grid-cols-12 gap-4">
+              {GALLERY.slice(0, 5).map((item) => {
+                const isWide = item.wide
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/dokumentasi?foto=${item.id}`}
+                    className={cn(
+                      "group relative col-span-12 overflow-hidden rounded-2xl border border-border bg-secondary text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      isWide
+                        ? "aspect-[16/10] md:col-span-6"
+                        : "aspect-[4/3] md:col-span-4"
+                    )}
                   >
-                    Buka Galeri
-                    <ArrowUpRight className="size-3.5" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-12 gap-4">
-                {filteredGallery.slice(0, 5).map((item) => {
-                  const isWide = item.wide && galleryFilter === "all"
-                  return (
-                    <Link
-                      key={item.id}
-                      href={`/dokumentasi?foto=${item.id}`}
-                      className={cn(
-                        "group relative col-span-12 overflow-hidden rounded-2xl border border-border bg-secondary text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                        isWide
-                          ? "aspect-[16/10] md:col-span-6"
-                          : "aspect-[4/3] md:col-span-4"
-                      )}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-foreground/5 via-foreground/10 to-foreground/75 p-4 text-background">
-                        <Badge
-                          variant="secondary"
-                          className="h-auto w-fit rounded-full bg-background/92 px-2.5 py-0.5 text-[11px] font-semibold text-foreground"
-                        >
-                          {item.category}
-                        </Badge>
-                        <div>
-                          <h3 className="text-base leading-snug font-semibold">
-                            {item.title}
-                          </h3>
-                          <span className="mt-0.5 block text-xs text-background/85">
-                            {item.meta}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-            </Tabs>
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="size-full object-cover transition-transform duration-250 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    />
+                    <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-transparent via-foreground/10 to-foreground/75 p-4 text-background">
+                      <h3 className="text-base leading-snug font-semibold">
+                        {item.title}
+                      </h3>
+                      <span className="mt-0.5 block text-xs text-background/85">
+                        {item.meta}
+                      </span>
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
           </div>
         </section>
 
@@ -693,63 +617,63 @@ export function PeradahLandingPage() {
                 </h2>
 
                 <div className="flex flex-col gap-3.5">
-                  <div className="grid grid-cols-[40px_1fr] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 place-items-center rounded-xl border border-border bg-background text-primary">
+                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
                       <MapPin className="size-4" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-[13px] font-semibold text-foreground">
                         Sekretariat DPK Peradah Mamuju
                       </h3>
-                      <p className="mt-1 text-[13.5px] leading-5 text-muted-foreground">
+                      <p className="mt-1 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
                         Jl. Jenderal Sudirman, Kelurahan Binanga, Kecamatan Mamuju, Kabupaten Mamuju, Sulawesi Barat 91511
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[40px_1fr] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 place-items-center rounded-xl border border-border bg-background text-primary">
+                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
                       <Mail className="size-4" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-[13px] font-semibold text-foreground">
                         Surel Resmi
                       </h3>
                       <a
                         href="mailto:sekretariat@peradahmamuju.or.id"
-                        className="mt-1 block text-[13.5px] text-muted-foreground transition-colors hover:text-primary"
+                        className="mt-1 block text-[13.5px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                       >
                         sekretariat@peradahmamuju.or.id
                       </a>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[40px_1fr] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 place-items-center rounded-xl border border-border bg-background text-primary">
+                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
                       <Phone className="size-4" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-[13px] font-semibold text-foreground">
                         Narahubung &amp; WhatsApp Sekretariat
                       </h3>
                       <a
                         href="tel:+6281242001984"
-                        className="mt-1 block text-[13.5px] text-muted-foreground transition-colors hover:text-primary"
+                        className="mt-1 block text-[13.5px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                       >
                         +62 812-4200-1984 (Humas Peradah Mamuju)
                       </a>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[40px_1fr] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 place-items-center rounded-xl border border-border bg-background text-primary">
+                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
                       <Clock className="size-4" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-[13px] font-semibold text-foreground">
                         Jam Layanan Sekretariat
                       </h3>
-                      <p className="mt-1 text-[13.5px] leading-5 text-muted-foreground">
+                      <p className="mt-1 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
                         Senin – Sabtu · 09.00 – 17.00 WITA (Terbuka untuk diskusi &amp; konsultasi kegiatan)
                       </p>
                     </div>
@@ -778,6 +702,9 @@ export function PeradahLandingPage() {
                             value={nama}
                             onChange={(e) => setNama(e.target.value)}
                             placeholder="Contoh: I Putu Adi Pratama"
+                            maxLength={120}
+                            autoComplete="name"
+                            enterKeyHint="next"
                             required
                           />
                         </Field>
@@ -814,6 +741,9 @@ export function PeradahLandingPage() {
                             value={kontak}
                             onChange={(e) => setKontak(e.target.value)}
                             placeholder="0812-xxxx-xxxx"
+                            maxLength={120}
+                            autoComplete="tel"
+                            enterKeyHint="next"
                             required
                           />
                         </Field>
@@ -850,6 +780,7 @@ export function PeradahLandingPage() {
                           onChange={(e) => setPesan(e.target.value)}
                           placeholder="Ceritakan singkat minat, agenda yang ingin diikuti, atau rencana kolaborasi Anda..."
                           rows={4}
+                          maxLength={1000}
                           required
                         />
                       </Field>
@@ -892,7 +823,7 @@ export function PeradahLandingPage() {
                   href={item.href}
                   target={item.external ? "_blank" : undefined}
                   rel={item.external ? "noopener noreferrer" : undefined}
-                  className="group flex flex-col justify-between gap-5 rounded-2xl border border-border bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-secondary"
+                  className="group flex flex-col justify-between gap-5 rounded-2xl border border-border bg-background p-5 transition-[transform,border-color,background-color] duration-200 ease-(--ease-out) hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-secondary motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
                   <div className="flex items-center justify-between">
                     <span className="grid size-10 place-items-center rounded-xl border border-border bg-secondary text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
@@ -900,11 +831,11 @@ export function PeradahLandingPage() {
                     </span>
                     <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
                   </div>
-                  <div className="flex flex-col gap-1">
+                  <div className="flex min-w-0 flex-col gap-1">
                     <span className="text-[15px] font-semibold text-foreground">
                       {item.name}
                     </span>
-                    <span className="text-[13px] font-medium text-primary">
+                    <span className="text-[13px] font-medium text-primary [overflow-wrap:anywhere]">
                       {item.handle}
                     </span>
                     <p className="mt-1 text-xs leading-[18px] text-muted-foreground">
@@ -933,7 +864,7 @@ export function PeradahLandingPage() {
                 <img
                   src={modalData.image}
                   alt={modalData.title}
-                  className="max-h-80 w-full rounded-2xl object-cover"
+                  className="aspect-[16/10] max-h-80 w-full rounded-2xl bg-secondary object-cover"
                 />
               )}
               <DialogHeader>

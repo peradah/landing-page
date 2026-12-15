@@ -84,7 +84,7 @@ describe("DokumentasiGallery", () => {
 
     const labels = components.map((entry) => entry.label)
     for (const label of [
-      "Filter kategori dokumentasi",
+      "Cari dokumentasi",
       "Lihat foto Fajar Persembahyangan Bersama",
       "Penampil Galeri Dokumentasi",
     ]) {
@@ -94,9 +94,9 @@ describe("DokumentasiGallery", () => {
     const result = await agent.act({
       steps: [
         {
-          ref: "Filter kategori dokumentasi",
+          ref: "Cari dokumentasi",
           action: "setValue",
-          args: ["Dharma"],
+          args: ["Persembahyangan"],
         },
         {
           ref: "Lihat foto Fajar Persembahyangan Bersama",
@@ -109,6 +109,6 @@ describe("DokumentasiGallery", () => {
     expect(
       await screen.findByRole("dialog", { name: "Fajar Persembahyangan Bersama" })
     ).toBeTruthy()
-    expect(screen.getByText("1 / 2")).toBeTruthy()
+    expect(screen.getByText("1 / 1")).toBeTruthy()
   })
 })

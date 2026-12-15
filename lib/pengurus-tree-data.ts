@@ -1,6 +1,8 @@
 import { type TreeItemData } from "@ui-sdk/react/tree"
 
-export type OrgTier = "pembina" | "pimpinan" | "harian" | "bidang" | "staf"
+import { getInitials } from "@/lib/format"
+
+export type OrgTier = "penasihat" | "pimpinan" | "harian" | "bidang" | "anggota"
 
 export interface OrgPerson {
   id: string
@@ -17,699 +19,514 @@ export interface OrgPerson {
   bio: string
   responsibilities: string[]
   programs: string[]
-  email: string
-  schedule: string
+  email?: string
+  schedule?: string
   parentId: string | null
   children?: OrgPerson[]
 }
 
-export const DEWAN_PEMBINA: OrgPerson[] = [
-  {
-    id: "pembina-1",
-    initials: "DP",
-    name: "Drs. I Wayan Sudarma",
-    role: "Ketua Dewan Pembina",
-    division: "Dewan Pembina",
-    tier: "pembina",
-    tierLabel: "Dewan Pembina",
+const PERIOD = "2026–2029"
+const DISTRICT = "Kabupaten Mamuju"
+
+type PersonDraft = Omit<
+  OrgPerson,
+  "initials" | "period" | "district" | "programs"
+> & {
+  period?: string
+  district?: string
+  programs?: string[]
+}
+
+function makePerson(draft: PersonDraft): OrgPerson {
+  return {
+    initials: getInitials(draft.name),
+    period: draft.period ?? PERIOD,
+    district: draft.district ?? DISTRICT,
+    programs: draft.programs ?? [],
+    ...draft,
+  }
+}
+
+export const DEWAN_PENASIHAT: OrgPerson[] = [
+  makePerson({
+    id: "penasihat-ketua",
+    name: "I Wayan Buja",
+    role: "Ketua Dewan Penasihat",
+    division: "Dewan Penasihat",
+    tier: "penasihat",
+    tierLabel: "Dewan Penasihat",
     tint: "tint-obsidian",
-    period: "2024–2027",
-    district: "Mamuju",
-    focus: "Memberikan arahan kebijaksanaan, penguatan nilai dharma, dan kesinambungan lintas generasi.",
-    bio: "Tokoh senior umat Hindu Kabupaten Mamuju yang mendampingi perjalanan kaderisasi Peradah sejak periode awal, memastikan setiap langkah organisasi tetap selaras dengan nilai Panca Nayakarana.",
+    focus:
+      "Memberikan arahan kebijaksanaan, penguatan nilai dharma, serta pembinaan strategis bagi DPK Peradah Mamuju Periode 2026–2029.",
+    bio: "Memimpin unsur Dewan Penasihat DPK Peradah Indonesia Kabupaten Mamuju dalam mendampingi arah kebijakan dan kesinambungan kaderisasi lintas generasi.",
     responsibilities: [
-      "Memberikan nasihat strategis pada Rapat Kerja Daerah dan forum musyawarah.",
-      "Menjaga kesinambungan nilai dharma dan etika organisasi lintas periode.",
-      "Menjadi penghubung dengan para tetua adat dan lembaga keumatan tingkat provinsi.",
+      "Memberikan nasihat dan pertimbangan strategis pada forum musyawarah serta Rapat Kerja Daerah.",
+      "Menjaga kesinambungan nilai dharma dan etika organisasi lintas periode kepengurusan.",
+      "Menjadi penghubung bersama tokoh umat, tetua adat, dan lembaga keumatan di Kabupaten Mamuju.",
     ],
-    programs: ["Rapat Kerja Daerah", "Pesamuhan Pemuda"],
-    email: "pembina@peradahmamuju.or.id",
-    schedule: "Forum Pembinaan · Triwulanan",
     parentId: null,
-  },
+  }),
+  ...[
+    { id: "penasihat-1", name: "I Wayan Santika", tint: "tint-crimson" as const },
+    { id: "penasihat-2", name: "I Putu Yasa", tint: "tint-blush" as const },
+    { id: "penasihat-3", name: "I Made Rajin", tint: "tint-obsidian" as const },
+    { id: "penasihat-4", name: "Putu Murta", tint: "tint-crimson" as const },
+    {
+      id: "penasihat-5",
+      name: "I Komang Wisnu Wardanayasa",
+      tint: "tint-blush" as const,
+    },
+    {
+      id: "penasihat-6",
+      name: "I Wayan Putra Suarjana",
+      tint: "tint-obsidian" as const,
+    },
+    { id: "penasihat-7", name: "I Wayan Sumantara", tint: "tint-crimson" as const },
+    {
+      id: "penasihat-8",
+      name: "Gede Cameng Janardana",
+      tint: "tint-blush" as const,
+    },
+  ].map((member) =>
+    makePerson({
+      id: member.id,
+      name: member.name,
+      role: "Anggota Dewan Penasihat",
+      division: "Dewan Penasihat",
+      tier: "penasihat",
+      tierLabel: "Dewan Penasihat",
+      tint: member.tint,
+      focus:
+        "Pendampingan kebijakan, pembinaan nilai dharma, serta dukungan sinergi umat Hindu di Kabupaten Mamuju.",
+      bio: "Anggota Dewan Penasihat DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029.",
+      responsibilities: [
+        "Memberikan masukan konstruktif atas rencana kerja dan pelaksanaan program pengurus.",
+        "Mendampingi sinergi Peradah Mamuju bersama lembaga keumatan dan masyarakat daerah.",
+      ],
+      parentId: null,
+    })
+  ),
+]
+
+interface BidangSpec {
+  key: string
+  roman: string
+  division: string
+  tint: "tint-crimson" | "tint-obsidian" | "tint-blush"
+  wakilKetua: string
+  koordinator: string
+  anggota: [string, string]
+  wakilFocus: string
+  koordinatorFocus: string
+  anggotaFocus: string
+  wakilTasks: string[]
+  koordinatorTasks: string[]
+  anggotaTasks: string[]
+}
+
+const BIDANG_SPECS: BidangSpec[] = [
   {
-    id: "pembina-2",
-    initials: "PH",
-    name: "I Nyoman Suardana, S.Ag.",
-    role: "Anggota Dewan Pembina",
-    division: "Dewan Pembina",
-    tier: "pembina",
-    tierLabel: "Dewan Pembina",
+    key: "organisasi",
+    roman: "I",
+    division: "Bidang Organisasi dan Keanggotaan",
     tint: "tint-crimson",
-    period: "2024–2027",
-    district: "Kalukku",
-    focus: "Penghubung sinergi bersama PHDI Kabupaten Mamuju dan tokoh masyarakat adat setempat.",
-    bio: "Aktif membina komunikasi antarlembaga keagamaan dan dialog lintas iman di Kabupaten Mamuju, membuka ruang kolaborasi pemuda Hindu dengan tokoh masyarakat daerah.",
-    responsibilities: [
-      "Menyelaraskan agenda pemuda bersama PHDI dan pengurus pura di 11 kecamatan.",
-      "Mendampingi kegiatan sosial kemasyarakatan dan dialog lintas iman.",
-      "Memberi rekomendasi kebijakan eksternal organisasi.",
+    wakilKetua: "I Wayan Darmayasa",
+    koordinator: "Made Sunariyasa",
+    anggota: ["I Putu Edi Wardiana", "Putu Apriliani"],
+    wakilFocus:
+      "Penguatan struktur organisasi, konsolidasi keanggotaan, dan pembinaan komisariat di tingkat kecamatan.",
+    koordinatorFocus:
+      "Pelaksanaan pendataan anggota, konsolidasi kader, dan tata kelola keanggotaan aktif.",
+    anggotaFocus:
+      "Mendukung pendataan keanggotaan dan pelaksanaan konsolidasi organisasi di lapangan.",
+    wakilTasks: [
+      "Mengarahkan konsolidasi struktur organisasi dan keanggotaan di Kabupaten Mamuju.",
+      "Mengoordinasikan pembinaan komisariat serta penertiban administrasi keanggotaan.",
     ],
-    programs: ["Dharma Yatra", "Dialog Lintas Iman"],
-    email: "phdi.sinergi@peradahmamuju.or.id",
-    schedule: "Koordinasi Lembaga · Bulanan",
-    parentId: null,
+    koordinatorTasks: [
+      "Melaksanakan pendataan anggota aktif serta penerimaan kader baru.",
+      "Mengoordinasikan kegiatan penguatan kelembagaan bersama anggota bidang.",
+    ],
+    anggotaTasks: [
+      "Membantu pemutakhiran basis data anggota dan agenda konsolidasi bidang.",
+      "Mendukung persiapan teknis forum musyawarah serta temu kader.",
+    ],
   },
   {
-    id: "pembina-3",
-    initials: "WM",
-    name: "Ni Wayan Purnamawati, M.Pd.",
-    role: "Anggota Dewan Pembina",
-    division: "Dewan Pembina",
-    tier: "pembina",
-    tierLabel: "Dewan Pembina",
-    tint: "tint-blush",
-    period: "2024–2027",
-    district: "Simboro",
-    focus: "Pendampingan pendidikan karakter, beasiswa pelajar Hindu, dan pemberdayaan pemudi.",
-    bio: "Akademisi dan pendidik yang berfokus pada penguatan karakter generasi muda, membuka akses pembinaan pelajar dan peran kepemimpinan pemudi Hindu di Sulawesi Barat.",
-    responsibilities: [
-      "Membina kurikulum pendidikan karakter untuk kader pelajar dan mahasiswa.",
-      "Mendampingi program pemberdayaan pemudi dan seni budaya daerah.",
-      "Menjadi mentor penulisan dan pengembangan kapasitas kader muda.",
+    key: "pendidikan-sdm",
+    roman: "II",
+    division: "Bidang Pendidikan dan Pengembangan SDM",
+    tint: "tint-obsidian",
+    wakilKetua: "I Putu Dita Yasa",
+    koordinator: "I Gede Eka Windu Saputra",
+    anggota: ["Ni Wayan Sukiningsih", "Made Rio"],
+    wakilFocus:
+      "Pengembangan kapasitas kepemimpinan, kurikulum kaderisasi, dan pendampingan pendidikan pelajar serta mahasiswa Hindu.",
+    koordinatorFocus:
+      "Penyelenggaraan kelas kaderisasi, pelatihan kepemimpinan, dan peningkatan kompetensi pemuda.",
+    anggotaFocus:
+      "Mendukung fasilitasi pelatihan, modul pembelajaran, dan pendampingan peserta kaderisasi.",
+    wakilTasks: [
+      "Menetapkan arah program pendidikan karakter dan pengembangan kualitas SDM pemuda Hindu.",
+      "Mengoordinasikan sekolah kepemimpinan, seminar, dan peningkatan kapasitas kader.",
     ],
-    programs: ["Sekolah Kepemimpinan", "Pemberdayaan Pemudi"],
-    email: "pendidikan@peradahmamuju.or.id",
-    schedule: "Mentoring Kader · Dua Bulanan",
-    parentId: null,
+    koordinatorTasks: [
+      "Menyusun jadwal dan materi pelatihan pengembangan SDM kader.",
+      "Mengoordinasikan narasumber dan fasilitator dalam program pendidikan pemuda.",
+    ],
+    anggotaTasks: [
+      "Menyiapkan perlengkapan, daftar hadir, dan materi kegiatan pendidikan.",
+      "Mendampingi peserta pelatihan selama dan setelah kelas kaderisasi.",
+    ],
+  },
+  {
+    key: "ekonomi",
+    roman: "III",
+    division: "Bidang Ekonomi dan Pengembangan Kewirausahaan",
+    tint: "tint-blush",
+    wakilKetua: "Made Sudarnaya",
+    koordinator: "I Kadek Dharma",
+    anggota: ["Dewa Kadek Sastra", "Kadek Ambar Wati"],
+    wakilFocus:
+      "Mendorong kemandirian ekonomi pemuda melalui kewirausahaan, penguatan UMKM, dan jejaring usaha lokal.",
+    koordinatorFocus:
+      "Pendampingan usaha rintisan kader, klinik UMKM, dan pengembangan unit ekonomi kreatif.",
+    anggotaFocus:
+      "Mendukung pendataan pelaku usaha muda, promosi produk, serta operasional program kewirausahaan.",
+    wakilTasks: [
+      "Merancang strategi pemberdayaan ekonomi dan inkubasi wirausaha muda Hindu.",
+      "Membangun kemitraan dengan pelaku UMKM, koperasi, dan mitra ekonomi daerah.",
+    ],
+    koordinatorTasks: [
+      "Mengoordinasikan pelatihan kewirausahaan serta pendampingan produk kader.",
+      "Mengelola kolaborasi pameran dan pemasaran unit usaha pemuda.",
+    ],
+    anggotaTasks: [
+      "Membantu pendataan UMKM pemuda dan katalog produk lokal kader.",
+      "Mendukung pelaksanaan bazar, lokakarya, dan kemitraan usaha.",
+    ],
+  },
+  {
+    key: "infokom",
+    roman: "IV",
+    division: "Bidang Informasi dan Komunikasi",
+    tint: "tint-crimson",
+    wakilKetua: "Made Kariana",
+    koordinator: "Vasudeva",
+    anggota: ["Putu Hendra Mahendra", "Kadek Agastya Permana"],
+    wakilFocus:
+      "Pengelolaan komunikasi publik, ekosistem media digital, publikasi kegiatan, dan citra organisasi yang modern.",
+    koordinatorFocus:
+      "Pengelolaan kanal digital, dokumentasi visual, serta penyebaran informasi resmi organisasi.",
+    anggotaFocus:
+      "Mendukung produksi konten digital, dokumentasi, pengembangan media, dan publikasi kegiatan.",
+    wakilTasks: [
+      "Mengarahkan strategi komunikasi publik, kehumasan, dan transformasi digital DPK.",
+      "Memastikan informasi agenda dan karya organisasi tersampaikan secara akurat dan inspiratif.",
+    ],
+    koordinatorTasks: [
+      "Mengoordinasikan produksi publikasi, pengelolaan website, dan kanal media sosial.",
+      "Mengawal standar dokumentasi visual serta peliputan kegiatan organisasi.",
+    ],
+    anggotaTasks: [
+      "Menyiapkan desain grafis, dokumentasi foto/video, dan materi publikasi digital.",
+      "Mendukung pengelolaan platform informasi dan distribusi berita kegiatan.",
+    ],
+  },
+  {
+    key: "agama-seni-budaya",
+    roman: "V",
+    division: "Bidang Agama, Seni, dan Budaya",
+    tint: "tint-obsidian",
+    wakilKetua: "I Dewa Dharma Wijaya",
+    koordinator: "Komang Budi Arca",
+    anggota: ["Gusti Alyeza Stedy", "Kadek Agus Susilo"],
+    wakilFocus:
+      "Penguatan sraddha bhakti, pelaksanaan Dharma Tula, pelestarian seni tradisi, dan harmoni budaya Nusantara.",
+    koordinatorFocus:
+      "Pengelolaan agenda keagamaan pemuda, pesantian, sanggar seni tari, dan tabuh.",
+    anggotaFocus:
+      "Mendukung pelaksanaan persembahyangan bersama, latihan kesenian, dan kegiatan hari suci.",
+    wakilTasks: [
+      "Mengarahkan program pembinaan keagamaan pemuda serta pelestarian seni dan budaya.",
+      "Mengoordinasikan sinergi dengan pura, PHDI, dan komunitas seni daerah.",
+    ],
+    koordinatorTasks: [
+      "Menyelenggarakan Dharma Tula, pesantian, serta pentas seni budaya pemuda.",
+      "Mengoordinasikan keterlibatan kader dalam upacara hari suci dan festival budaya.",
+    ],
+    anggotaTasks: [
+      "Membantu persiapan teknis acara keagamaan, latihan seni, dan perlengkapan pentas.",
+      "Mendukung pendampingan komunitas seni dan kelompok dharma gita pemuda.",
+    ],
+  },
+  {
+    key: "sosial",
+    roman: "VI",
+    division: "Bidang Sosial Kemasyarakatan",
+    tint: "tint-blush",
+    wakilKetua: "Komang Widiasa",
+    koordinator: "Made Heriyana Setiawan",
+    anggota: ["Widyatma Arya Sawitra", "Sartika"],
+    wakilFocus:
+      "Aksi bakti sosial, kemanusiaan, kepedulian lingkungan, dan solidaritas lintas masyarakat Kabupaten Mamuju.",
+    koordinatorFocus:
+      "Pelaksanaan kegiatan donor darah, bakti sosial, aksi lingkungan, dan tim relawan cepat tanggap.",
+    anggotaFocus:
+      "Mendukung mobilisasi relawan, distribusi bantuan sosial, serta aksi lapangan kemasyarakatan.",
+    wakilTasks: [
+      "Mengarahkan program pengabdian masyarakat, bakti sosial, dan aksi kemanusiaan.",
+      "Membangun kolaborasi lintas komunitas pemuda dan lembaga sosial daerah.",
+    ],
+    koordinatorTasks: [
+      "Mengoordinasikan aksi sosial, donor darah, dan pelestarian lingkungan.",
+      "Menggerakkan tim relawan pemuda dalam kegiatan kemanusiaan.",
+    ],
+    anggotaTasks: [
+      "Membantu logistik, pendataan penerima manfaat, dan pelaksanaan aksi lapangan.",
+      "Mendukung koordinasi relawan bersama komunitas mitra setempat.",
+    ],
+  },
+  {
+    key: "litbang",
+    roman: "VII",
+    division: "Bidang Penelitian dan Pengembangan",
+    tint: "tint-crimson",
+    wakilKetua: "Komang Ardi Lesmana",
+    koordinator: "Ni Ketut Lisma Widhi Antari",
+    anggota: ["I Gede Kubon", "Nelmi"],
+    wakilFocus:
+      "Kajian strategis kepemudaan, evaluasi dampak program, dan pengembangan inovasi organisasi berbasis data.",
+    koordinatorFocus:
+      "Pengumpulan data kebutuhan pemuda, penyusunan kajian program, dan evaluasi berkala.",
+    anggotaFocus:
+      "Mendukung survei lapangan, pengolahan data kajian, dan dokumentasi rekomendasi program.",
+    wakilTasks: [
+      "Mengarahkan agenda riset, pemetaan potensi pemuda, dan inovasi program kerja.",
+      "Menyusun rekomendasi strategis berdasarkan evaluasi pelaksanaan program DPK.",
+    ],
+    koordinatorTasks: [
+      "Mengoordinasikan survei, kajian isu kepemudaan, dan pengukuran capaian bidang.",
+      "Menyusun laporan hasil penelitian dan pengembangan untuk rapat pleno.",
+    ],
+    anggotaTasks: [
+      "Membantu pengumpulan data, pencatatan observasi, dan rekapitulasi survei kader.",
+      "Mendukung penyusunan materi kajian dan evaluasi program kegiatan.",
+    ],
+  },
+  {
+    key: "pemuda-olahraga-esport",
+    roman: "VIII",
+    division: "Bidang Pemuda, Olahraga, dan e-Sport",
+    tint: "tint-obsidian",
+    wakilKetua: "Ketut Sudiastawa",
+    koordinator: "Komang Agu Riawan",
+    anggota: ["Indra Swara", "Ketut Yudi Astawa"],
+    wakilFocus:
+      "Pengembangan minat bakat generasi muda melalui olahraga rutin, turnamen persahabatan, dan komunitas e-Sport sehat.",
+    koordinatorFocus:
+      "Penyelenggaraan turnamen olahraga, komunitas e-Sport, dan kegiatan kebersamaan pemuda.",
+    anggotaFocus:
+      "Mendukung operasional pertandingan, jadwal latihan bersama, dan pendampingan komunitas minat bakat.",
+    wakilTasks: [
+      "Mengarahkan pembinaan minat bakat pemuda di bidang olahraga dan e-Sport.",
+      "Membangun jejaring turnamen persahabatan lintas organisasi kepemudaan.",
+    ],
+    koordinatorTasks: [
+      "Mengoordinasikan kompetisi olahraga, agenda kebugaran, dan turnamen e-Sport.",
+      "Mengelola registrasi tim serta pembinaan komunitas olahraga pemuda.",
+    ],
+    anggotaTasks: [
+      "Membantu persiapan teknis lapangan, bracket turnamen, dan perangkat pertandingan.",
+      "Mendukung koordinasi peserta dan komunitas olahraga serta e-Sport.",
+    ],
   },
 ]
 
-export const PENGURUS_TREE: OrgPerson = {
-  id: "ketua-umum",
-  initials: "IW",
-  name: "I Wayan Arya Kusuma",
-  role: "Ketua Umum",
-  division: "Pimpinan DPK",
+function buildBidangBranch(spec: BidangSpec): OrgPerson {
+  const wakilId = `wakil-ketua-${spec.key}`
+  const koordinatorId = `koordinator-${spec.key}`
+
+  return makePerson({
+    id: wakilId,
+    name: spec.wakilKetua,
+    role: `Wakil Ketua ${spec.roman}`,
+    division: spec.division,
+    tier: "harian",
+    tierLabel: "Pengurus Harian",
+    tint: spec.tint,
+    focus: spec.wakilFocus,
+    bio: `Wakil Ketua ${spec.roman} (${spec.division}) DPK Peradah Indonesia Kabupaten Mamuju Periode ${PERIOD}.`,
+    responsibilities: spec.wakilTasks,
+    parentId: "ketua",
+    children: [
+      makePerson({
+        id: koordinatorId,
+        name: spec.koordinator,
+        role: "Koordinator Bidang",
+        division: spec.division,
+        tier: "bidang",
+        tierLabel: "Koordinator Bidang",
+        tint: spec.tint,
+        focus: spec.koordinatorFocus,
+        bio: `Koordinator ${spec.division} DPK Peradah Indonesia Kabupaten Mamuju Periode ${PERIOD}.`,
+        responsibilities: spec.koordinatorTasks,
+        parentId: wakilId,
+        children: spec.anggota.map((memberName, index) =>
+          makePerson({
+            id: `anggota-${spec.key}-${index + 1}`,
+            name: memberName,
+            role: "Anggota Bidang",
+            division: spec.division,
+            tier: "anggota",
+            tierLabel: "Anggota Bidang",
+            tint: "tint-blush",
+            focus: spec.anggotaFocus,
+            bio: `Anggota ${spec.division} DPK Peradah Indonesia Kabupaten Mamuju Periode ${PERIOD}.`,
+            responsibilities: spec.anggotaTasks,
+            parentId: koordinatorId,
+          })
+        ),
+      }),
+    ],
+  })
+}
+
+export const PENGURUS_TREE: OrgPerson = makePerson({
+  id: "ketua",
+  name: "Komang Agus Sukra A",
+  role: "Ketua",
+  division: "Pengurus Harian",
   tier: "pimpinan",
-  tierLabel: "Pimpinan Tertinggi",
+  tierLabel: "Pengurus Harian",
   tint: "tint-crimson",
-  period: "2024–2027",
-  district: "Mamuju",
-  focus: "Mengarahkan visi BERAKSI, konsolidasi 11 kecamatan, serta representasi strategis DPK Peradah Mamuju.",
-  bio: "Memimpin Dewan Pimpinan Kabupaten Peradah Indonesia Kabupaten Mamuju Masa Bakti 2024–2027 dengan semangat BERAKSI — menyatukan potensi pemuda Hindu dari pesisir hingga pegunungan Mamuju.",
+  focus:
+    "Memimpin arah kebijakan organisasi, konsolidasi seluruh bidang kerja, serta representasi strategis DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029.",
+  bio: "Ketua Dewan Pimpinan Kabupaten Peradah Indonesia Kabupaten Mamuju Periode 2026–2029 yang menggerakkan kolaborasi pemuda Hindu berbasis semangat BERAKSI.",
   responsibilities: [
-    "Menetapkan arah kebijakan strategis dan mengevaluasi capaian Panca Bina.",
-    "Memimpin rapat pleno pengurus harian serta konsolidasi komisariat 11 kecamatan.",
-    "Mewakili DPK Peradah Mamuju dalam forum DPP/DPD Peradah, pemerintah daerah, dan lintas iman.",
+    "Menetapkan arah kebijakan strategis dan mengevaluasi capaian program kerja DPK.",
+    "Memimpin rapat pleno pengurus harian serta mengoordinasikan 8 bidang kerja.",
+    "Mewakili DPK Peradah Mamuju dalam forum DPD/DPP Peradah, pemerintah daerah, dan lintas organisasi.",
   ],
-  programs: ["Rapat Kerja Daerah", "Konsolidasi 11 Kecamatan", "Sekolah Kepemimpinan"],
-  email: "ketua@peradahmamuju.or.id",
-  schedule: "Rapat Pimpinan · Setiap Sabtu",
   parentId: null,
   children: [
-    {
-      id: "sekretaris-umum",
-      initials: "NP",
-      name: "Ni Putu Sri Rahayu",
-      role: "Sekretaris Umum",
+    makePerson({
+      id: "sekretaris",
+      name: "Putu Aditya Putra",
+      role: "Sekretaris",
       division: "Kesekretariatan",
       tier: "harian",
       tierLabel: "Pengurus Harian",
       tint: "tint-obsidian",
-      period: "2024–2027",
-      district: "Mamuju",
-      focus: "Tata kelola administrasi modern, pengarsipan kader, dan koordinasi lintas bidang kerja.",
-      bio: "Mengawal ketertiban administrasi, surat-menyurat resmi, serta sinkronisasi kalender kegiatan seluruh bidang agar gerak organisasi berjalan terukur dan transparan.",
+      focus:
+        "Tata kelola administrasi organisasi, persuratan resmi, pengarsipan, dan sinkronisasi agenda lintas bidang.",
+      bio: "Sekretaris DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029 yang mengawal ketertiban administrasi dan koordinasi operasional organisasi.",
       responsibilities: [
-        "Mengelola tata persuratan, notulensi rapat pleno, dan laporan periodik ke DPD.",
-        "Menyelaraskan jadwal program kerja antarbidang dan komisariat kecamatan.",
-        "Memastikan standar dokumentasi dan tata kelola organisasi modern.",
+        "Mengelola tata persuratan, notulensi rapat pleno, dan laporan periodik organisasi.",
+        "Menyelaraskan kalender kegiatan bersama seluruh Wakil Ketua dan Koordinator Bidang.",
+        "Mengoordinasikan Wakil Sekretaris I dan II dalam operasional kesekretariatan.",
       ],
-      programs: ["Digitalisasi Arsip DPK", "Rapat Kerja Daerah"],
-      email: "sekretaris@peradahmamuju.or.id",
-      schedule: "Piketan Sekretariat · Rabu & Sabtu",
-      parentId: "ketua-umum",
+      parentId: "ketua",
       children: [
-        {
-          id: "wakil-sekretaris",
-          initials: "IG",
-          name: "I Gede Bagus Mahendra",
-          role: "Wakil Sekretaris",
+        makePerson({
+          id: "wakil-sekretaris-1",
+          name: "Alfina Nilam Maulidya",
+          role: "Wakil Sekretaris I",
           division: "Kesekretariatan",
           tier: "bidang",
-          tierLabel: "Koordinator Sekretariat",
-          tint: "tint-obsidian",
-          period: "2024–2027",
-          district: "Simboro",
-          focus: "Digitalisasi basis data anggota dan pengelolaan agenda rutin sekretariat DPK.",
-          bio: "Berfokus pada pemutakhiran sistem pendataan kader di seluruh kecamatan serta penyiapan logistik administrasi kegiatan lapangan DPK Peradah Mamuju.",
-          responsibilities: [
-            "Mengelola basis data keanggotaan aktif di 11 kecamatan Kabupaten Mamuju.",
-            "Menyiapkan administrasi perizinan kegiatan dan absensi forum kader.",
-            "Mengkoordinasikan staf kesekretariatan untuk operasional harian.",
-          ],
-          programs: ["Sensus Kader Pemuda", "Sistem Agenda DPK"],
-          email: "wasek@peradahmamuju.or.id",
-          schedule: "Operasional Sekretariat · Mingguan",
-          parentId: "sekretaris-umum",
-          children: [
-            {
-              id: "staf-arsip",
-              initials: "KN",
-              name: "Ni Kadek Novianti",
-              role: "Staf Administrasi & Arsip",
-              division: "Kesekretariatan",
-              tier: "staf",
-              tierLabel: "Staf Sekretariat",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Mamuju",
-              focus: "Pengarsipan dokumen SK, proposal kegiatan, dan rekapitulasi berita acara rapat.",
-              bio: "Menjaga kerapian arsip fisik maupun digital seluruh surat keputusan, laporan kegiatan, dan dokumentasi administratif DPK Peradah Mamuju.",
-              responsibilities: [
-                "Mencatat surat masuk, surat keluar, dan penomoran dokumen resmi.",
-                "Menyusun arsip laporan pertanggungjawaban tiap kegiatan bidang.",
-              ],
-              programs: ["Digitalisasi Arsip DPK"],
-              email: "arsip@peradahmamuju.or.id",
-              schedule: "Rabu & Sabtu",
-              parentId: "wakil-sekretaris",
-            },
-            {
-              id: "staf-data",
-              initials: "KA",
-              name: "I Komang Adi Pratama",
-              role: "Staf Basis Data & Inventaris",
-              division: "Kesekretariatan",
-              tier: "staf",
-              tierLabel: "Staf Sekretariat",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Tapalang",
-              focus: "Pembaruan direktori kader kecamatan serta pemeliharaan inventaris sekretariat.",
-              bio: "Mengelola pencatatan kader baru dan memastikan perlengkapan operasional kegiatan DPK terdata dengan baik.",
-              responsibilities: [
-                "Memverifikasi pendaftaran anggota baru dari tiap kecamatan.",
-                "Mencatat peminjaman dan perawatan inventaris organisasi.",
-              ],
-              programs: ["Sensus Kader Pemuda"],
-              email: "data@peradahmamuju.or.id",
-              schedule: "Sabtu",
-              parentId: "wakil-sekretaris",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "wakil-ketua-1",
-      initials: "IM",
-      name: "I Made Surya Pratama",
-      role: "Wakil Ketua I (Kaderisasi)",
-      division: "Kaderisasi, Dharma & Budaya",
-      tier: "harian",
-      tierLabel: "Pengurus Harian",
-      tint: "tint-crimson",
-      period: "2024–2027",
-      district: "Kalukku",
-      focus: "Mengawal kurikulum kepemimpinan pemuda, pelatihan dasar kader, dan penguatan basis desa.",
-      bio: "Mengoordinasikan bidang keagamaan, organisasi kaderisasi, serta seni dan budaya agar pembinaan generasi muda Hindu berjalan berkesinambungan dari tingkat desa hingga kabupaten.",
-      responsibilities: [
-        "Mengarahkan tiga bidang utama: Bina Dharma, Bina Warga, dan Seni Budaya.",
-        "Mengawal standar kurikulum Sekolah Kepemimpinan Pemuda Peradah Mamuju.",
-        "Melakukan pendampingan langsung pembentukan komisariat di tingkat kecamatan.",
-      ],
-      programs: ["Sekolah Kepemimpinan", "Dharma Yatra", "Festival Budaya"],
-      email: "waketu1@peradahmamuju.or.id",
-      schedule: "Koordinasi Bidang · Dwi-mingguan",
-      parentId: "ketua-umum",
-      children: [
-        {
-          id: "bidang-dharma",
-          initials: "BD",
-          name: "Ni Komang Ayu Kartika",
-          role: "Ketua Bidang Keagamaan & Dharma",
-          division: "Bina Dharma",
-          tier: "bidang",
-          tierLabel: "Ketua Bidang",
-          tint: "tint-crimson",
-          period: "2024–2027",
-          district: "Mamuju",
-          focus: "Dharma tula pemuda, pesantian, dan pendampingan kegiatan hari raya suci di Mamuju.",
-          bio: "Menghidupkan ruang dialog spiritual yang hangat bagi pelajar dan pekerja muda Hindu melalui kajian sastra, persembahyangan bersama, serta tirta yatra antar pura.",
-          responsibilities: [
-            "Menyelenggarakan Dharma Tula rutin bulanan dan kajian sloka kontekstual.",
-            "Mengkoordinasikan partisipasi pemuda pada hari suci Nyepi, Galungan, dan Kuningan.",
-            "Membina kelompok pesantian dan kidung pemuda di pura-pura Mamuju.",
-          ],
-          programs: ["Dharma Yatra & Diskusi Sraddha", "Pesantian Pemuda"],
-          email: "dharma@peradahmamuju.or.id",
-          schedule: "Purnama & Tilem",
-          parentId: "wakil-ketua-1",
-          children: [
-            {
-              id: "staf-dharma-1",
-              initials: "PA",
-              name: "I Putu Aditya Mahendra",
-              role: "Staf Dharma Tula & Pesantian",
-              division: "Bina Dharma",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Kalukku",
-              focus: "Menyiapkan materi diskusi sraddha dan latihan dharma gita pemuda.",
-              bio: "Aktif mendampingi komunitas pelajar Hindu dalam latihan kidung dan forum diskusi sloka bulanan.",
-              responsibilities: [
-                "Menyusun bahan diskusi Dharma Tula bersama narasumber.",
-                "Mengkoordinasikan jadwal latihan pesantian antar pura.",
-              ],
-              programs: ["Dharma Yatra & Diskusi Sraddha"],
-              email: "dharma.staf1@peradahmamuju.or.id",
-              schedule: "Bulanan",
-              parentId: "bidang-dharma",
-            },
-            {
-              id: "staf-dharma-2",
-              initials: "LE",
-              name: "Ni Luh Eka Wulandari",
-              role: "Staf Pelayanan Hari Raya",
-              division: "Bina Dharma",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Simboro",
-              focus: "Koordinasi ngayah pemuda dan perlengkapan upakara kegiatan keagamaan.",
-              bio: "Menggerakkan semangat ngayah lintas generasi pada rangkaian upacara suci di pura wilayah Mamuju.",
-              responsibilities: [
-                "Mengatur pembagian tugas ngayah kader pada hari suci.",
-                "Berkoordinasi dengan pengempon pura terkait kebutuhan upacara.",
-              ],
-              programs: ["Ngayah Hari Suci"],
-              email: "dharma.staf2@peradahmamuju.or.id",
-              schedule: "Menyesuaikan Hari Suci",
-              parentId: "bidang-dharma",
-            },
-          ],
-        },
-        {
-          id: "bidang-warga",
-          initials: "BW",
-          name: "I Putu Yoga Permana",
-          role: "Ketua Bidang Organisasi & Kaderisasi",
-          division: "Bina Warga",
-          tier: "bidang",
-          tierLabel: "Ketua Bidang",
-          tint: "tint-obsidian",
-          period: "2024–2027",
-          district: "Tommo",
-          focus: "Latihan kepemimpinan dasar, temu kader kabupaten, dan pembinaan komisariat kecamatan.",
-          bio: "Merancang alur kaderisasi berjenjang agar pemuda Hindu di seluruh 11 kecamatan memiliki kapasitas kepemimpinan, manajemen organisasi, dan semangat pengabdian.",
-          responsibilities: [
-            "Menyelenggarakan Pesamuhan dan Sekolah Kepemimpinan Pemuda.",
-            "Mendampingi konsolidasi dan penguatan komisariat di tingkat kecamatan.",
-            "Melakukan evaluasi keaktifan dan jenjang pembinaan kader.",
-          ],
-          programs: ["Sekolah Kepemimpinan Pemuda", "Temu Kader 11 Kecamatan"],
-          email: "kaderisasi@peradahmamuju.or.id",
-          schedule: "Triwulanan & Bulanan",
-          parentId: "wakil-ketua-1",
-          children: [
-            {
-              id: "staf-warga-1",
-              initials: "WR",
-              name: "I Wayan Rizky Sanjaya",
-              role: "Staf Komisariat Kecamatan",
-              division: "Bina Warga",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Papalang",
-              focus: "Komunikasi rutin bersama koordinator pemuda di 11 kecamatan Mamuju.",
-              bio: "Menjadi jembatan komunikasi antara pengurus kabupaten dan basis pemuda Hindu di kecamatan-kecamatan.",
-              responsibilities: [
-                "Melakukan kunjungan dan pemetaan kebutuhan pemuda tingkat kecamatan.",
-                "Merekap jadwal kegiatan komisariat setiap bulan.",
-              ],
-              programs: ["Temu Kader 11 Kecamatan"],
-              email: "warga.staf1@peradahmamuju.or.id",
-              schedule: "Bulanan",
-              parentId: "bidang-warga",
-            },
-            {
-              id: "staf-warga-2",
-              initials: "MD",
-              name: "Ni Made Dwi Cahyani",
-              role: "Staf Kurikulum & Pelatihan",
-              division: "Bina Warga",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Sampaga",
-              focus: "Penyusunan modul latihan kepemimpinan dasar dan fasilitasi kelas kader.",
-              bio: "Menyusun silabus interaktif berbasis Panca Nayakarana bagi peserta pelatihan kepemimpinan pemuda.",
-              responsibilities: [
-                "Menyiapkan modul pelatihan, pemateri, dan evaluasi peserta.",
-                "Mengelola sesi mentoring pasca-pelatihan kader baru.",
-              ],
-              programs: ["Sekolah Kepemimpinan Pemuda"],
-              email: "warga.staf2@peradahmamuju.or.id",
-              schedule: "Triwulanan",
-              parentId: "bidang-warga",
-            },
-          ],
-        },
-        {
-          id: "bidang-budaya",
-          initials: "BO",
-          name: "Ni Ketut Indah Pratiwi",
-          role: "Ketua Bidang Seni, Budaya & Olahraga",
-          division: "Seni & Budaya",
-          tier: "bidang",
-          tierLabel: "Ketua Bidang",
+          tierLabel: "Pengurus Harian",
           tint: "tint-blush",
-          period: "2024–2027",
-          district: "Mamuju",
-          focus: "Pelestarian seni tari, tabuh, olahraga bersama, dan partisipasi festival budaya Sulawesi Barat.",
-          bio: "Menghadirkan wajah seni tradisi Hindu yang hidup dan inklusif bersama kekayaan budaya Mandar melalui sanggar tari, tabuh, serta turnamen olahraga persahabatan.",
+          focus:
+            "Mendampingi tata kelola surat-menyurat, dokumentasi rapat, dan koordinasi administrasi bidang.",
+          bio: "Wakil Sekretaris I DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029.",
           responsibilities: [
-            "Membina sanggar tari tradisional dan sekeha tabuh generasi muda.",
-            "Mengkoordinasikan delegasi seni Peradah pada festival budaya Sulawesi Barat.",
-            "Menggelar kegiatan olahraga bersama lintas pemuda untuk mempererat solidaritas.",
+            "Membantu penyusunan surat resmi, undangan, serta notulensi rapat pengurus.",
+            "Mendukung kelancaran administrasi kegiatan lintas bidang.",
           ],
-          programs: ["Pentas Seni & Budaya", "Pekan Olahraga Pemuda"],
-          email: "budaya@peradahmamuju.or.id",
-          schedule: "Latihan Rutin · Minggu",
-          parentId: "wakil-ketua-1",
-          children: [
-            {
-              id: "staf-budaya-1",
-              initials: "GK",
-              name: "I Gede Krisna Wijaya",
-              role: "Staf Seni Tari & Tabuh",
-              division: "Seni & Budaya",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Kalukku",
-              focus: "Pendampingan latihan gamelan, tari sakral, dan persiapan pentas daerah.",
-              bio: "Mengkoordinasikan latihan rutin sekeha tabuh dan penari muda dalam berbagai agenda budaya.",
-              responsibilities: [
-                "Mengatur jadwal latihan dan pemeliharaan perangkat tabuh.",
-                "Menyiapkan koreografi untuk panggung seni daerah.",
-              ],
-              programs: ["Pentas Seni & Budaya"],
-              email: "budaya.staf1@peradahmamuju.or.id",
-              schedule: "Mingguan",
-              parentId: "bidang-budaya",
-            },
-            {
-              id: "staf-budaya-2",
-              initials: "KR",
-              name: "Ni Komang Ratna Sari",
-              role: "Staf Olahraga & Pemudi",
-              division: "Seni & Budaya",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Simboro",
-              focus: "Koordinasi turnamen persahabatan dan kegiatan kebugaran pemuda-pemudi.",
-              bio: "Membangun ruang kebersamaan yang sehat melalui olahraga rutin dan kolaborasi pemudi Hindu Mamuju.",
-              responsibilities: [
-                "Mengelola agenda olahraga bulanan antar komisariat.",
-                "Mendorong keterlibatan aktif pemudi di berbagai kegiatan DPK.",
-              ],
-              programs: ["Pekan Olahraga Pemuda"],
-              email: "budaya.staf2@peradahmamuju.or.id",
-              schedule: "Bulanan",
-              parentId: "bidang-budaya",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "wakil-ketua-2",
-      initials: "NL",
-      name: "Ni Luh Devi Lestari",
-      role: "Wakil Ketua II (Program & Humas)",
-      division: "Sosial, Lingkungan & Komunikasi",
-      tier: "harian",
-      tierLabel: "Pengurus Harian",
-      tint: "tint-crimson",
-      period: "2024–2027",
-      district: "Mamuju",
-      focus: "Sinergi kemitraan daerah, media digital, serta kolaborasi lintas organisasi kepemudaan.",
-      bio: "Memimpin pelaksanaan aksi sosial kemasyarakatan, pelestarian lingkungan pesisir, serta penguatan komunikasi publik DPK Peradah Mamuju bersama mitra daerah.",
-      responsibilities: [
-        "Mengoordinasikan Bidang Sosial & Lingkungan serta Bidang Media & Komunikasi.",
-        "Membangun jejaring kemitraan bersama KNPI, organisasi lintas iman, dan pemda.",
-        "Memastikan dampak sosial program kerja terpublikasi secara inspiratif.",
-      ],
-      programs: ["Aksi Hijau Pesisir", "Media & Literasi Pemuda", "Donor Darah"],
-      email: "waketu2@peradahmamuju.or.id",
-      schedule: "Koordinasi Program · Dwi-mingguan",
-      parentId: "ketua-umum",
-      children: [
-        {
-          id: "bidang-kriya",
-          initials: "BK",
-          name: "I Nyoman Agus Setiawan",
-          role: "Ketua Bidang Sosial & Lingkungan",
-          division: "Bina Kriya",
+          parentId: "sekretaris",
+        }),
+        makePerson({
+          id: "wakil-sekretaris-2",
+          name: "Kadek Mandasari",
+          role: "Wakil Sekretaris II",
+          division: "Kesekretariatan",
           tier: "bidang",
-          tierLabel: "Ketua Bidang",
+          tierLabel: "Pengurus Harian",
           tint: "tint-blush",
-          period: "2024–2027",
-          district: "Tapalang Barat",
-          focus: "Aksi tanam mangrove pesisir, donor darah pemuda, dan respon tanggap bencana daerah.",
-          bio: "Menggerakkan kepedulian ekologis dan solidaritas kemanusiaan pemuda Hindu Mamuju melalui aksi hijau pesisir serta satuan relawan cepat tanggap.",
+          focus:
+            "Pengelolaan arsip organisasi, rekapitulasi daftar hadir, dan administrasi keanggotaan sekretariat.",
+          bio: "Wakil Sekretaris II DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029.",
           responsibilities: [
-            "Menyelenggarakan penanaman mangrove dan bersih pantai di pesisir Mamuju.",
-            "Mengkoordinasikan bakti sosial, donor darah, dan bantuan kemanusiaan.",
-            "Menyiapkan tim relawan pemuda untuk kesiapsiagaan bencana daerah.",
+            "Menata arsip surat keputusan, laporan kegiatan, dan dokumen organisasi.",
+            "Membantu pencatatan agenda serta inventaris kesekretariatan.",
           ],
-          programs: ["Aksi Hijau Pesisir Mamuju", "Donor Darah & Relawan"],
-          email: "sosial@peradahmamuju.or.id",
-          schedule: "Aksi Lapangan · Bulanan",
-          parentId: "wakil-ketua-2",
-          children: [
-            {
-              id: "staf-kriya-1",
-              initials: "KH",
-              name: "I Kadek Hendra Gunawan",
-              role: "Staf Aksi Hijau & Relawan",
-              division: "Bina Kriya",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Tapalang",
-              focus: "Koordinasi pembibitan mangrove, logistik aksi lingkungan, dan tim relawan.",
-              bio: "Terjun langsung memimpin relawan lapangan pada penanaman pesisir dan aksi tanggap darurat.",
-              responsibilities: [
-                "Menyiapkan bibit dan pemetaan titik tanam bersama komunitas lokal.",
-                "Mengkoordinasikan relawan pemuda saat terjadi keadaan darurat.",
-              ],
-              programs: ["Aksi Hijau Pesisir Mamuju"],
-              email: "kriya.staf1@peradahmamuju.or.id",
-              schedule: "Bulanan",
-              parentId: "bidang-kriya",
-            },
-            {
-              id: "staf-kriya-2",
-              initials: "WS",
-              name: "Ni Wayan Sari Utami",
-              role: "Staf Bakti Sosial & Donor Darah",
-              division: "Bina Kriya",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Mamuju",
-              focus: "Sinergi bersama PMI Mamuju serta penyaluran paket bakti sosial umat.",
-              bio: "Mengorganisasi kegiatan kemanusiaan rutin dan pendataan pendonor muda di wilayah Mamuju.",
-              responsibilities: [
-                "Menghubungi PMI dan fasilitas kesehatan untuk agenda donor darah.",
-                "Mengatur distribusi bantuan sosial kepada masyarakat membutuhkan.",
-              ],
-              programs: ["Donor Darah & Relawan"],
-              email: "kriya.staf2@peradahmamuju.or.id",
-              schedule: "Triwulanan",
-              parentId: "bidang-kriya",
-            },
-          ],
-        },
-        {
-          id: "bidang-sandhiwani",
-          initials: "BS",
-          name: "Ni Made Citra Dewi",
-          role: "Ketua Bidang Media & Komunikasi",
-          division: "Bina Sandhiwani",
-          tier: "bidang",
-          tierLabel: "Ketua Bidang",
-          tint: "tint-crimson",
-          period: "2024–2027",
-          district: "Mamuju",
-          focus: "Publikasi digital, produksi konten inspiratif, serta penguatan literasi informasi pemuda.",
-          bio: "Menjaga wajah komunikasi publik DPK Peradah Mamuju tetap modern, informatif, dan menginspirasi lewat dokumentasi visual, siaran pers, dan kanal digital.",
-          responsibilities: [
-            "Mengelola situs resmi, kanal media sosial, dan identitas visual organisasi.",
-            "Memproduksi konten edukatif tentang dharma, budaya, dan karya pemuda.",
-            "Menyelenggarakan kelas literasi media serta peliputan agenda DPK.",
-          ],
-          programs: ["Kanal Digital BERAKSI", "Kelas Literasi Media"],
-          email: "media@peradahmamuju.or.id",
-          schedule: "Editorial · Mingguan",
-          parentId: "wakil-ketua-2",
-          children: [
-            {
-              id: "staf-sandhiwani-1",
-              initials: "PN",
-              name: "I Putu Arya Nugraha",
-              role: "Staf Desain & Dokumentasi",
-              division: "Bina Sandhiwani",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Simboro",
-              focus: "Desain publikasi visual, fotografi kegiatan, dan pengarsipan video dokumentasi.",
-              bio: "Menangani produksi visual kampanye kegiatan dan dokumentasi fotografi setiap agenda DPK.",
-              responsibilities: [
-                "Merancang poster, infografis, dan materi visual media sosial.",
-                "Mendokumentasikan foto dan video kegiatan lapangan.",
-              ],
-              programs: ["Kanal Digital BERAKSI"],
-              email: "media.staf1@peradahmamuju.or.id",
-              schedule: "Mingguan",
-              parentId: "bidang-sandhiwani",
-            },
-            {
-              id: "staf-sandhiwani-2",
-              initials: "PM",
-              name: "Ni Putu Melati Kusuma",
-              role: "Staf Jurnalistik & Media Sosial",
-              division: "Bina Sandhiwani",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Mamuju",
-              focus: "Penulisan berita kegiatan, siaran pers daerah, dan manajemen interaksi media sosial.",
-              bio: "Menuliskan liputan agenda DPK Peradah Mamuju serta menjaga komunikasi hangat bersama publik di media digital.",
-              responsibilities: [
-                "Menulis rilis berita dan artikel kegiatan untuk website resmi.",
-                "Mengelola kalender unggahan dan pesan masuk kanal sosial.",
-              ],
-              programs: ["Kelas Literasi Media"],
-              email: "media.staf2@peradahmamuju.or.id",
-              schedule: "Mingguan",
-              parentId: "bidang-sandhiwani",
-            },
-          ],
-        },
+          parentId: "sekretaris",
+        }),
       ],
-    },
-    {
-      id: "bendahara-umum",
-      initials: "IK",
-      name: "I Ketut Darma Putra",
-      role: "Bendahara Umum",
-      division: "Keuangan & Kemandirian Ekonomi",
+    }),
+    ...BIDANG_SPECS.map(buildBidangBranch),
+    makePerson({
+      id: "bendahara",
+      name: "Ni Putu Derina Yunita",
+      role: "Bendahara",
+      division: "Kebendaharaan",
       tier: "harian",
       tierLabel: "Pengurus Harian",
       tint: "tint-obsidian",
-      period: "2024–2027",
-      district: "Mamuju",
-      focus: "Pengelolaan keuangan transparan, kemandirian anggaran, dan dukungan unit ekonomi kreatif.",
-      bio: "Memastikan tata kelola kas organisasi yang akuntabel serta mendorong kemandirian finansial DPK melalui pengembangan usaha kreatif dan kemitraan lokal.",
+      focus:
+        "Tata kelola keuangan organisasi yang transparan, perencanaan anggaran, dan akuntabilitas laporan kas.",
+      bio: "Bendahara DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029 yang mengelola arus kas dan transparansi keuangan organisasi.",
       responsibilities: [
-        "Menyusun rencana anggaran tahunan dan laporan keuangan transparan.",
-        "Mengawasi arus kas kegiatan bidang serta dana gotong royong umat.",
-        "Mendampingi pengembangan unit usaha muda melalui Bidang Ekonomi Kreatif.",
+        "Menyusun rencana anggaran kegiatan dan laporan pertanggungjawaban keuangan secara berkala.",
+        "Mengawasi penerimaan, pengeluaran, dan pencatatan kas organisasi.",
+        "Mengoordinasikan Wakil Bendahara I dan II dalam pengelolaan administrasi keuangan.",
       ],
-      programs: ["Transparansi Kas DPK", "Inkubasi UMKM Pemuda"],
-      email: "bendahara@peradahmamuju.or.id",
-      schedule: "Rekonsiliasi Kas · Bulanan",
-      parentId: "ketua-umum",
+      parentId: "ketua",
       children: [
-        {
-          id: "bidang-artha",
-          initials: "BA",
-          name: "I Kadek Raka Saputra",
-          role: "Ketua Bidang Ekonomi Kreatif & UMKM",
-          division: "Bina Karya & Artha",
+        makePerson({
+          id: "wakil-bendahara-1",
+          name: "Ketut Tiara Adelia",
+          role: "Wakil Bendahara I",
+          division: "Kebendaharaan",
           tier: "bidang",
-          tierLabel: "Ketua Bidang",
-          tint: "tint-obsidian",
-          period: "2024–2027",
-          district: "Kalukku",
-          focus: "Inkubasi usaha muda Hindu, pelatihan pemasaran digital, dan jejaring produk lokal Mamuju.",
-          bio: "Mendorong kemandirian ekonomi kader muda lewat klinik bisnis UMKM, pemasaran daring, serta pameran produk lokal unggulan Kabupaten Mamuju.",
+          tierLabel: "Pengurus Harian",
+          tint: "tint-blush",
+          focus:
+            "Mendampingi pencatatan arus kas, penganggaran program bidang, dan verifikasi bukti transaksi.",
+          bio: "Wakil Bendahara I DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029.",
           responsibilities: [
-            "Menyelenggarakan inkubasi dan pendampingan legalitas usaha muda.",
-            "Membangun katalog produk kreatif kader untuk pasar lokal dan digital.",
-            "Menjalin kemitraan bersama dinas koperasi dan pelaku UMKM daerah.",
+            "Membantu pembukuan pemasukan dan pengeluaran operasional kegiatan.",
+            "Menyiapkan rekapitulasi realisasi anggaran setiap kegiatan bidang.",
           ],
-          programs: ["Inkubasi UMKM Pemuda", "Pasar Kreatif Manakarra"],
-          email: "ekraf@peradahmamuju.or.id",
-          schedule: "Klinik UMKM · Bulanan",
-          parentId: "bendahara-umum",
-          children: [
-            {
-              id: "staf-artha-1",
-              initials: "LA",
-              name: "Ni Luh Ayu Puspita",
-              role: "Staf Inkubasi UMKM Pemuda",
-              division: "Bina Karya & Artha",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Bonehau",
-              focus: "Pendataan pelaku usaha muda Hindu dan fasilitasi pelatihan kemasan serta pemasaran.",
-              bio: "Mendampingi pelaku usaha pemula di kalangan kader agar produk lokal semakin berdaya saing.",
-              responsibilities: [
-                "Mendata usaha rintisan kader di tiap kecamatan.",
-                "Mengkoordinasikan kelas branding dan foto produk UMKM.",
-              ],
-              programs: ["Inkubasi UMKM Pemuda"],
-              email: "artha.staf1@peradahmamuju.or.id",
-              schedule: "Bulanan",
-              parentId: "bidang-artha",
-            },
-            {
-              id: "staf-artha-2",
-              initials: "MB",
-              name: "I Made Bayu Permana",
-              role: "Staf Kemitraan & Unit Usaha",
-              division: "Bina Karya & Artha",
-              tier: "staf",
-              tierLabel: "Staf Bidang",
-              tint: "tint-blush",
-              period: "2024–2027",
-              district: "Kalumpang",
-              focus: "Pengelolaan merchandise organisasi serta jejaring sponsor kegiatan pemuda.",
-              bio: "Mengembangkan unit usaha mandiri organisasi dan menjalin sinergi dengan mitra swasta lokal.",
-              responsibilities: [
-                "Mengelola produksi dan distribusi atribut resmi Peradah Mamuju.",
-                "Menghubungkan agenda kegiatan DPK dengan mitra kolaborasi usaha.",
-              ],
-              programs: ["Pasar Kreatif Manakarra"],
-              email: "artha.staf2@peradahmamuju.or.id",
-              schedule: "Bulanan",
-              parentId: "bidang-artha",
-            },
+          parentId: "bendahara",
+        }),
+        makePerson({
+          id: "wakil-bendahara-2",
+          name: "Ni Ketut Tania Oktaviani",
+          role: "Wakil Bendahara II",
+          division: "Kebendaharaan",
+          tier: "bidang",
+          tierLabel: "Pengurus Harian",
+          tint: "tint-blush",
+          focus:
+            "Pengarsipan bukti transaksi, pengelolaan iuran gotong royong, dan dukungan pelaporan keuangan.",
+          bio: "Wakil Bendahara II DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029.",
+          responsibilities: [
+            "Menata bukti kas dan arsip pertanggungjawaban keuangan kegiatan.",
+            "Mendukung pelaporan transparansi keuangan pada rapat pleno.",
           ],
-        },
+          parentId: "bendahara",
+        }),
       ],
-    },
+    }),
   ],
-}
+})
 
 export const DEFAULT_EXPANDED_IDS: string[] = [
-  "ketua-umum",
-  "sekretaris-umum",
-  "wakil-ketua-1",
-  "wakil-ketua-2",
-  "bendahara-umum",
+  "ketua",
+  "sekretaris",
+  "bendahara",
+  ...BIDANG_SPECS.map((spec) => `wakil-ketua-${spec.key}`),
 ]
 
 export function flattenOrgTree(root: OrgPerson): OrgPerson[] {
@@ -724,7 +541,10 @@ export function flattenOrgTree(root: OrgPerson): OrgPerson[] {
 
 export const ALL_EXEC_PEOPLE: OrgPerson[] = flattenOrgTree(PENGURUS_TREE)
 
-export const ALL_ORG_PEOPLE: OrgPerson[] = [...DEWAN_PEMBINA, ...ALL_EXEC_PEOPLE]
+export const ALL_ORG_PEOPLE: OrgPerson[] = [
+  ...DEWAN_PENASIHAT,
+  ...ALL_EXEC_PEOPLE,
+]
 
 export const ORG_PEOPLE_BY_ID: Record<string, OrgPerson> = Object.fromEntries(
   ALL_ORG_PEOPLE.map((person) => [person.id, person])

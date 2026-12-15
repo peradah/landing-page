@@ -33,21 +33,21 @@ describe("PengurusOrgChart", () => {
     })
     expect(tree.getAttribute("data-layout")).toBe("chart")
 
-    await user.click(screen.getByText("I Wayan Arya Kusuma"))
+    await user.click(screen.getByText("Komang Agus Sukra A"))
 
     expect(
-      await screen.findByRole("dialog", { name: "I Wayan Arya Kusuma" })
+      await screen.findByRole("dialog", { name: "Komang Agus Sukra A" })
     ).toBeTruthy()
 
     await user.click(
-      screen.getByRole("button", { name: "Lihat profil anggota Ni Putu Sri Rahayu" })
+      screen.getByRole("button", { name: "Lihat profil anggota Putu Aditya Putra" })
     )
 
     expect(
-      await screen.findByRole("dialog", { name: "Ni Putu Sri Rahayu" })
+      await screen.findByRole("dialog", { name: "Putu Aditya Putra" })
     ).toBeTruthy()
     expect(
-      screen.getByRole("button", { name: "Lihat profil atasan I Wayan Arya Kusuma" })
+      screen.getByRole("button", { name: "Lihat profil atasan Komang Agus Sukra A" })
     ).toBeTruthy()
 
     await user.click(screen.getByRole("button", { name: "Selesai" }))
@@ -57,20 +57,20 @@ describe("PengurusOrgChart", () => {
     const user = userEvent.setup()
     render(<PengurusOrgChart />)
 
-    expect(screen.queryByText("Ni Kadek Novianti")).toBeNull()
+    expect(screen.queryByText("Putu Hendra Mahendra")).toBeNull()
 
     const search = screen.getByLabelText("Cari pengurus")
-    await user.type(search, "Novianti")
+    await user.type(search, "Hendra")
     expect(
       screen.getByRole("button", {
-        name: "Loncat ke Ni Kadek Novianti, Staf Administrasi & Arsip",
+        name: "Loncat ke Putu Hendra Mahendra, Anggota Bidang",
       })
     ).toBeTruthy()
 
     await user.keyboard("{Enter}")
 
     expect(
-      await screen.findByRole("dialog", { name: "Ni Kadek Novianti" })
+      await screen.findByRole("dialog", { name: "Putu Hendra Mahendra" })
     ).toBeTruthy()
   })
 
@@ -108,7 +108,6 @@ describe("PengurusOrgChart", () => {
     const labels = components.map((entry) => entry.label)
     for (const label of [
       "Cari pengurus",
-      "Tampilan struktur pengurus",
       "Struktur Pengurus DPK Peradah Mamuju",
       "Buka Semua",
       "Ringkas",
@@ -124,33 +123,23 @@ describe("PengurusOrgChart", () => {
     const result = await agent.act({
       steps: [
         {
-          ref: "Tampilan struktur pengurus",
-          action: "setValue",
-          args: ["Daftar"],
-        },
-        {
           ref: "Perbesar bagan",
           action: "press",
         },
         {
           ref: "Struktur Pengurus DPK Peradah Mamuju",
           action: "setValue",
-          args: ["Ni Putu Sri Rahayu — Sekretaris Umum"],
+          args: ["Putu Aditya Putra — Sekretaris"],
         },
       ],
     })
 
     expect(result.ok, result.error?.message).toBe(true)
     expect(
-      screen
-        .getByRole("tree", { name: "Struktur Pengurus DPK Peradah Mamuju" })
-        .getAttribute("data-layout")
-    ).toBe("list")
-    expect(
       screen.getByRole("button", { name: "Reset zoom ke 100%" }).textContent
     ).toBe("115%")
     expect(
-      await screen.findByRole("dialog", { name: "Ni Putu Sri Rahayu" })
+      await screen.findByRole("dialog", { name: "Putu Aditya Putra" })
     ).toBeTruthy()
   })
 })
