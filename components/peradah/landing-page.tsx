@@ -434,16 +434,22 @@ export function PeradahLandingPage({
               ᬒᬁ ᬲ᭄ᬯᬲ᭄ᬢ᭄ᬬᬲ᭄ᬢᬸ
             </motion.span>
 
-            <h1 className="font-sans text-[clamp(34px,5.4vw,56px)] leading-[1.12] font-normal tracking-[-0.025em] text-foreground">
+            <h1
+              style={{ fontVariationSettings: '"wght" 720' }}
+              className="font-sans text-[clamp(40px,6.4vw,76px)] leading-[1.04] font-bold tracking-[-0.04em] text-foreground"
+            >
               {settings.heroTitlePrefix}
               <br />
               Bergerak &amp;{" "}
-              <em className="font-serif text-[clamp(42px,6.5vw,68px)] font-medium text-primary italic">
+              <span
+                style={{ fontVariationSettings: '"wght" 860' }}
+                className="font-sans font-extrabold tracking-[-0.045em] text-primary"
+              >
                 {settings.heroTitleHighlight}
-              </em>
+              </span>
             </h1>
 
-            <p className="mt-5 max-w-[560px] font-serif text-[clamp(20px,2.3vw,25px)] leading-[1.38] text-foreground italic">
+            <p className="mt-5 max-w-[560px] font-serif text-[clamp(19px,2.2vw,24px)] leading-[1.4] text-foreground/85 italic">
               &ldquo;{settings.heroMotto}&rdquo;
             </p>
           </div>

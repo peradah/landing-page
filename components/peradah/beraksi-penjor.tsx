@@ -147,13 +147,23 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
     }
   )
 
-  // Scroll-linked Penjor gate bow + interactive breeze rustle impulse
+  // Scroll-linked Penjor gate bow + counter-parallax rise as hero text tucks behind mountains
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start end", "end start"],
   })
-  const scrollBowRaw = useTransform(scrollYProgress, [0.08, 0.72], [-2.2, 2.2])
+  const { scrollYProgress: enterProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 98%", "start 34%"],
+  })
+  const scrollBowRaw = useTransform(scrollYProgress, [0.08, 0.72], [-2.8, 2.2])
   const scrollBow = useSpring(scrollBowRaw, { stiffness: 140, damping: 24 })
+
+  const contentRiseY = useTransform(enterProgress, [0, 1], [68, 0])
+  const contentRiseOpacity = useTransform(enterProgress, [0, 0.75], [0.14, 1])
+  const contentRiseScale = useTransform(enterProgress, [0, 1], [0.95, 1])
+  const penjorRiseY = useTransform(enterProgress, [0, 1], [48, 0])
+  const penjorRiseOpacity = useTransform(enterProgress, [0, 0.7], [0.35, 1])
 
   const leftImpulseRaw = useMotionValue(0)
   const rightImpulseRaw = useMotionValue(0)
@@ -251,12 +261,16 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
 
       const connectorRect = connector.getBoundingClientRect()
       const tabRect = activeTab.getBoundingClientRect()
-      if (connectorRect.width <= 0 || tabRect.width <= 0) return
+      const layoutWidth = connector.offsetWidth || connectorRect.width
+      if (layoutWidth <= 0 || connectorRect.width <= 0 || tabRect.width <= 0)
+        return
 
-      const nextStartX = tabRect.left - connectorRect.left + tabRect.width / 2
-      const nextEndX = connectorRect.width / 2
+      const scaleFactor = connectorRect.width / layoutWidth
+      const nextStartX =
+        (tabRect.left - connectorRect.left + tabRect.width / 2) / scaleFactor
+      const nextEndX = layoutWidth / 2
 
-      setStageWidth(connectorRect.width)
+      setStageWidth(layoutWidth)
       endXVal.set(nextEndX)
 
       if (jump || reduced || !hasMeasuredRef.current) {
@@ -406,10 +420,11 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
       aria-label="Nilai Tagline BERAKSI"
       className="relative z-20 -mt-12 w-full overflow-x-clip pt-20 pb-14 sm:pt-24 md:-mt-16 md:pt-28 md:pb-20 lg:-mt-28 lg:pt-24 lg:pb-24 xl:-mt-32 xl:pt-28"
     >
-      {/* Full-bleed edge-emerging Balinese Penjors with scroll-linked gate bow + breeze rustle */}
-      <div
+      {/* Full-bleed edge-emerging Balinese Penjors with scroll-linked rise, gate bow + breeze rustle */}
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 -left-2 z-10 w-[138px] select-none sm:w-[195px] md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
+        style={reduced ? undefined : { y: penjorRiseY, opacity: penjorRiseOpacity }}
+        className="pointer-events-none absolute top-0 -left-2 z-10 w-[138px] select-none will-change-transform sm:w-[195px] md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
       >
         <motion.div
           style={{
@@ -425,11 +440,12 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
             className="penjor-sway-left h-auto w-full object-contain"
           />
         </motion.div>
-      </div>
+      </motion.div>
 
-      <div
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 -right-2 z-10 w-[138px] -scale-x-100 select-none sm:w-[195px] md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
+        style={reduced ? undefined : { y: penjorRiseY, opacity: penjorRiseOpacity }}
+        className="pointer-events-none absolute top-0 -right-2 z-10 w-[138px] -scale-x-100 select-none will-change-transform sm:w-[195px] md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
       >
         <motion.div
           style={{
@@ -445,11 +461,20 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
             className="penjor-sway-right h-auto w-full object-contain"
           />
         </motion.div>
-      </div>
+      </motion.div>
 
-      {/* Centered kinetic BERAKSI wordmark + Aksara Bali furigana + connector + live Peradah proof */}
-      <div
-        className="relative z-20 mx-auto flex max-w-[680px] flex-col items-center px-6 text-center"
+      {/* Centered kinetic BERAKSI wordmark rising smoothly as the hero text hides behind the mountains */}
+      <motion.div
+        style={
+          reduced
+            ? undefined
+            : {
+                y: contentRiseY,
+                opacity: contentRiseOpacity,
+                scale: contentRiseScale,
+              }
+        }
+        className="relative z-20 mx-auto flex max-w-[680px] flex-col items-center px-6 text-center will-change-transform"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onFocusCapture={() => setIsPaused(true)}
@@ -691,7 +716,7 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
             <ChevronRight className="size-4" />
           </button>
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }
