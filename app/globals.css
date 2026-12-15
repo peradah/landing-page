@@ -9,6 +9,7 @@
   --font-heading: var(--font-serif);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
+  --font-balinese: var(--font-balinese);
   --font-mono: var(--font-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -123,6 +124,7 @@
   }
   html {
     @apply scroll-smooth font-sans;
+    font-optical-sizing: auto;
     scrollbar-gutter: stable;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -220,7 +222,7 @@
 
 .penjor-sway-left,
 .penjor-sway-right {
-  transform-origin: 25% 100%;
+  transform-origin: 0% 94%;
   animation-name: penjor-breeze;
   animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   animation-iteration-count: infinite;

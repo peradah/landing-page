@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from "next"
-import { Cormorant_Garamond, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google"
+import {
+  Cormorant_Garamond,
+  Geist_Mono,
+  Noto_Serif_Balinese,
+} from "next/font/google"
+import localFont from "next/font/local"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const alloSans = localFont({
+  src: "./fonts/AlloVariableFriendly.woff2",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
   variable: "--font-sans",
 })
 
@@ -16,6 +23,13 @@ const cormorantGaramond = Cormorant_Garamond({
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-serif",
+})
+
+const notoBalinese = Noto_Serif_Balinese({
+  subsets: ["balinese"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-balinese",
 })
 
 const fontMono = Geist_Mono({
@@ -51,8 +65,9 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "antialiased",
-        plusJakartaSans.variable,
+        alloSans.variable,
         cormorantGaramond.variable,
+        notoBalinese.variable,
         fontMono.variable,
         "font-sans"
       )}
