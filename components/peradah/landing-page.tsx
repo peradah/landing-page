@@ -405,10 +405,10 @@ export function PeradahLandingPage({
         {/* Hero with sacred Aksara Bali opening & mountain parallax */}
         <section
           ref={heroRef}
-          className="relative flex min-h-[490px] flex-col justify-start overflow-hidden bg-background pt-28 pb-16 sm:min-h-[560px] md:min-h-[clamp(660px,90svh,900px)] md:pt-42 md:pb-28"
+          className="relative flex min-h-[480px] flex-col justify-start overflow-hidden bg-background pt-26 pb-[180px] sm:min-h-[560px] sm:pt-30 sm:pb-[215px] md:min-h-[clamp(660px,88svh,880px)] md:pt-34 md:pb-[285px] lg:pt-38 lg:pb-[320px]"
         >
           <div
-            className="hero-horizon-mask pointer-events-none absolute inset-0 z-0 overflow-hidden"
+            className="hero-horizon-mask pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[370px] overflow-hidden sm:h-[450px] md:inset-0 md:h-full"
             aria-hidden="true"
           >
             <img
@@ -436,7 +436,7 @@ export function PeradahLandingPage({
 
             <h1
               style={{ fontVariationSettings: '"wght" 720' }}
-              className="font-sans text-[clamp(40px,6.4vw,76px)] leading-[1.04] font-bold tracking-[-0.04em] text-foreground"
+              className="font-sans text-[clamp(34px,8.6vw,76px)] leading-[1.05] font-bold tracking-[-0.04em] text-foreground md:leading-[1.04]"
             >
               {settings.heroTitlePrefix}
               <br />
@@ -449,13 +449,13 @@ export function PeradahLandingPage({
               </span>
             </h1>
 
-            <p className="mt-5 max-w-[560px] font-serif text-[clamp(19px,2.2vw,24px)] leading-[1.4] text-foreground/85 italic">
+            <p className="mt-4 max-w-[540px] font-serif text-[clamp(16.5px,4.1vw,24px)] leading-[1.42] text-foreground/85 italic sm:mt-5">
               &ldquo;{settings.heroMotto}&rdquo;
             </p>
           </div>
 
           <div
-            className="hero-mountains-fg pointer-events-none absolute inset-0 z-20 overflow-hidden"
+            className="hero-mountains-fg pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[370px] overflow-hidden sm:h-[450px] md:inset-0 md:h-full"
             aria-hidden="true"
           >
             <img

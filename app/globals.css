@@ -164,7 +164,12 @@
   z-index: 1;
   background:
     radial-gradient(ellipse 64% 46% at 50% 24%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.56) 58%, rgba(255, 255, 255, 0) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 32%);
+    linear-gradient(
+      180deg,
+      var(--background) 0%,
+      color-mix(in srgb, var(--background) 78%, transparent) 16%,
+      transparent 42%
+    );
 }
 
 .hero-mountains-fg::after {
