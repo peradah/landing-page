@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu } from "lucide-react"
+import { Menu, Volume2, VolumeX } from "lucide-react"
 
 import { GabungKaderDialog } from "@/components/peradah/gabung-kader-dialog"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { playSoftTap, useSoundEnabled } from "@/lib/beraksi-sound"
 import { NAV_LINKS } from "@/lib/peradah-data"
 import { cn } from "@/lib/utils"
 
@@ -23,6 +24,15 @@ export function SiteNavbar() {
   const [scrolled, setScrolled] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [joinOpen, setJoinOpen] = React.useState(false)
+  const [soundEnabled, setSoundEnabled] = useSoundEnabled()
+
+  const toggleSound = () => {
+    const next = !soundEnabled
+    setSoundEnabled(next)
+    if (next) {
+      playSoftTap()
+    }
+  }
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -87,7 +97,31 @@ export function SiteNavbar() {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-label={
+              soundEnabled
+                ? "Matikan suara gamelan"
+                : "Aktifkan suara gamelan"
+            }
+            aria-pressed={soundEnabled}
+            title={soundEnabled ? "Suara aktif" : "Suara nonaktif"}
+            className={cn(
+              "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors duration-150 ease-(--ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.95]",
+              soundEnabled
+                ? "border-border/80 bg-secondary/70 text-foreground hover:border-primary/35 hover:text-primary"
+                : "border-transparent bg-transparent text-muted-foreground/65 hover:bg-secondary hover:text-foreground"
+            )}
+          >
+            {soundEnabled ? (
+              <Volume2 className="size-4" aria-hidden="true" />
+            ) : (
+              <VolumeX className="size-4" aria-hidden="true" />
+            )}
+          </button>
+
           <Button
             type="button"
             size="lg"

@@ -5,27 +5,29 @@ import Link from "next/link"
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Mail,
   MapPin,
   Phone,
 } from "lucide-react"
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react"
 
+import { AksaraHeading } from "@/components/peradah/aksara-heading"
 import { BeraksiPenjor } from "@/components/peradah/beraksi-penjor"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -36,8 +38,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  playConfirmChime,
+  playDivisionTick,
+  playSoftTap,
+  playSuccessChord,
+} from "@/lib/beraksi-sound"
 import {
   AGENDAS,
   BERAKSI_ITEMS,
@@ -47,8 +54,14 @@ import {
   PURPOSES,
   SOCIAL_LINKS,
 } from "@/lib/peradah-data"
-import { PROGRAM_DIVISIONS } from "@/lib/program-data"
+import {
+  GBHK_META,
+  PROGRAM_DIVISIONS,
+  TOTAL_PROGRAM_COUNT,
+} from "@/lib/program-data"
 import { cn } from "@/lib/utils"
+
+const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1]
 
 function SocialIcon({ id }: { id: string }) {
   switch (id) {
@@ -88,7 +101,23 @@ function SocialIcon({ id }: { id: string }) {
   }
 }
 
+const CONTACT_META = {
+  addressTitle: "Sekretariat DPK Peradah Mamuju",
+  address: "Kawasan Pura Agung Mamuju, Kabupaten Mamuju, Sulawesi Barat",
+  email: "sekretariat@peradahmamuju.org",
+  phoneHref: "https://wa.me/6281200000000",
+  phoneLabel: "+62 812-0000-0000 (Sekretariat)",
+  hours: "Senin – Sabtu, 09.00 – 17.00 WITA",
+} as const
+
 export function PeradahLandingPage() {
+  const news = NEWS
+  const agendas = AGENDAS
+  const gallery = GALLERY
+  const programDivisions = PROGRAM_DIVISIONS
+  const totalProgramCount = TOTAL_PROGRAM_COUNT
+  const reduced = Boolean(useReducedMotion())
+
   const [nama, setNama] = React.useState("")
   const [kecamatan, setKecamatan] = React.useState<string>(DISTRICTS[0])
   const [kontak, setKontak] = React.useState("")
@@ -99,112 +128,219 @@ export function PeradahLandingPage() {
     message: string
   }>({ kind: "idle", message: "" })
 
+  const [activeDivisionId, setActiveDivisionId] = React.useState(
+    programDivisions[0]?.id ?? ""
+  )
+  const [hoveredGalleryId, setHoveredGalleryId] = React.useState<string | null>(
+    null
+  )
+  const [copiedField, setCopiedField] = React.useState<
+    "email" | "phone" | null
+  >(null)
+  const copyTimerRef = React.useRef<number | null>(null)
+
+  const activeDivision =
+    programDivisions.find((d) => d.id === activeDivisionId) ??
+    programDivisions[0]
+
   const nameInputRef = React.useRef<HTMLInputElement>(null)
   const heroRef = React.useRef<HTMLElement>(null)
   const heroBgRef = React.useRef<HTMLImageElement>(null)
+  const heroFgRef = React.useRef<HTMLImageElement>(null)
+  const heroTextRef = React.useRef<HTMLDivElement>(null)
+  const profilImageRef = React.useRef<HTMLDivElement>(null)
+
+  const { scrollYProgress: profilScroll } = useScroll({
+    target: profilImageRef,
+    offset: ["start end", "end start"],
+  })
+  const profilParallaxY = useTransform(profilScroll, [0, 1], [-18, 18])
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   React.useEffect(() => {
     const hero = heroRef.current
     const bg = heroBgRef.current
+    const fg = heroFgRef.current
+    const text = heroTextRef.current
     if (!hero || !bg) return
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)")
-    if (reducedMotion.matches || !finePointer.matches) return
+    if (reducedMotion.matches) return
 
-    const MAX_X = 24
-    const MAX_Y = 14
-    const SCALE = 1.07
-
-    let targetX = 0
-    let targetY = 0
-    let currentX = 0
-    let currentY = 0
-    let rafId: number | null = null
-    let lastTime = 0
-
-    bg.style.transform = `translate3d(0px, 0px, 0px) scale(${SCALE})`
-
-    const tick = (now: number) => {
-      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60
-      lastTime = now
-
-      const alpha = 1 - Math.exp(-7.5 * dt)
-      currentX += (targetX - currentX) * alpha
-      currentY += (targetY - currentY) * alpha
-
-      if (
-        Math.abs(targetX - currentX) < 0.04 &&
-        Math.abs(targetY - currentY) < 0.04
-      ) {
-        currentX = targetX
-        currentY = targetY
-        bg.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0px) scale(${SCALE})`
-        rafId = null
-        lastTime = 0
-        return
-      }
-
-      bg.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0px) scale(${SCALE})`
-      rafId = window.requestAnimationFrame(tick)
+    let scrollRaf: number | null = null
+    const updateHeroScroll = () => {
+      scrollRaf = null
+      if (!text) return
+      const heroH = hero.offsetHeight || 700
+      const scrollY = Math.max(0, window.scrollY)
+      const progress = Math.min(1, scrollY / (heroH * 0.65))
+      const sinkY = Math.min(heroH * 0.56, scrollY * 0.78)
+      const scale = 1 - progress * 0.045
+      text.style.transform = `translate3d(0px, ${sinkY.toFixed(1)}px, 0px) scale(${scale.toFixed(4)})`
+      text.style.opacity = String(Math.max(0.12, 1 - progress * 0.82))
     }
 
-    const start = () => {
-      if (rafId === null) {
-        lastTime = 0
+    const onScroll = () => {
+      if (scrollRaf === null) {
+        scrollRaf = window.requestAnimationFrame(updateHeroScroll)
+      }
+    }
+
+    updateHeroScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)")
+    let rafId: number | null = null
+    let onPointerMove: ((e: PointerEvent) => void) | null = null
+    let onPointerLeave: (() => void) | null = null
+
+    if (finePointer.matches) {
+      const MAX_X = 24
+      const MAX_Y = 14
+      const SCALE = 1.07
+
+      let targetX = 0
+      let targetY = 0
+      let currentX = 0
+      let currentY = 0
+      let lastTime = 0
+
+      const applyParallax = (x: number, y: number) => {
+        const transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0px) scale(${SCALE})`
+        bg.style.transform = transform
+        if (fg) fg.style.transform = transform
+      }
+
+      applyParallax(0, 0)
+
+      const tick = (now: number) => {
+        const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60
+        lastTime = now
+
+        const alpha = 1 - Math.exp(-7.5 * dt)
+        currentX += (targetX - currentX) * alpha
+        currentY += (targetY - currentY) * alpha
+
+        if (
+          Math.abs(targetX - currentX) < 0.04 &&
+          Math.abs(targetY - currentY) < 0.04
+        ) {
+          currentX = targetX
+          currentY = targetY
+          applyParallax(currentX, currentY)
+          rafId = null
+          lastTime = 0
+          return
+        }
+
+        applyParallax(currentX, currentY)
         rafId = window.requestAnimationFrame(tick)
       }
+
+      const start = () => {
+        if (rafId === null) {
+          lastTime = 0
+          rafId = window.requestAnimationFrame(tick)
+        }
+      }
+
+      onPointerMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return
+        const rect = hero.getBoundingClientRect()
+        if (rect.bottom <= 0 || rect.top >= window.innerHeight) return
+
+        const nx = Math.max(
+          -1,
+          Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2)
+        )
+        const ny = Math.max(
+          -1,
+          Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2)
+        )
+
+        targetX = nx * MAX_X
+        targetY = ny * MAX_Y
+        start()
+      }
+
+      onPointerLeave = () => {
+        targetX = 0
+        targetY = 0
+        start()
+      }
+
+      window.addEventListener("pointermove", onPointerMove, { passive: true })
+      document.documentElement.addEventListener("mouseleave", onPointerLeave)
     }
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return
-      const rect = hero.getBoundingClientRect()
-      if (rect.bottom <= 0 || rect.top >= window.innerHeight) return
-
-      const nx = Math.max(
-        -1,
-        Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2)
-      )
-      const ny = Math.max(
-        -1,
-        Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2)
-      )
-
-      targetX = nx * MAX_X
-      targetY = ny * MAX_Y
-      start()
-    }
-
-    const onPointerLeave = () => {
-      targetX = 0
-      targetY = 0
-      start()
-    }
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true })
-    document.documentElement.addEventListener("mouseleave", onPointerLeave)
 
     return () => {
-      window.removeEventListener("pointermove", onPointerMove)
-      document.documentElement.removeEventListener("mouseleave", onPointerLeave)
+      window.removeEventListener("scroll", onScroll)
+      if (onPointerMove) window.removeEventListener("pointermove", onPointerMove)
+      if (onPointerLeave) {
+        document.documentElement.removeEventListener(
+          "mouseleave",
+          onPointerLeave
+        )
+      }
       if (rafId !== null) window.cancelAnimationFrame(rafId)
+      if (scrollRaf !== null) window.cancelAnimationFrame(scrollRaf)
       bg.style.transform = ""
+      if (fg) fg.style.transform = ""
+      if (text) {
+        text.style.transform = ""
+        text.style.opacity = ""
+      }
     }
   }, [])
 
+  const handleCopyContact = async (
+    field: "email" | "phone",
+    value: string
+  ) => {
+    try {
+      await navigator.clipboard?.writeText(value)
+    } catch {
+      // Fallback silently if clipboard permission is denied
+    }
+    playConfirmChime()
+    setCopiedField(field)
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedField(null)
+      copyTimerRef.current = null
+    }, 2000)
+  }
+
   const handleAgendaRsvp = (agendaTitle: string) => {
+    playConfirmChime()
     setKeperluan("Pendaftaran Agenda Kegiatan")
     setPesan(
       `Om Swastyastu, saya ingin mendaftar untuk agenda: ${agendaTitle}.`
     )
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
     document
       .getElementById("kontak")
-      ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" })
-    window.setTimeout(() => nameInputRef.current?.focus(), reduced ? 0 : 450)
+      ?.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth" })
+    window.setTimeout(
+      () => nameInputRef.current?.focus(),
+      prefersReduced ? 0 : 450
+    )
   }
 
-  const handleContactSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleContactSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault()
     if (!nama.trim() || !kontak.trim() || !pesan.trim()) {
       setFormState({
@@ -214,9 +350,12 @@ export function PeradahLandingPage() {
       })
       return
     }
+
+    const submittedName = nama.trim()
+    playSuccessChord()
     setFormState({
       kind: "success",
-      message: `Om Swastyastu ${nama.trim()}, pesan Anda untuk "${keperluan}" (${kecamatan}) telah kami terima. Tim Sekretariat Peradah Mamuju siap menyambut Anda.`,
+      message: `Om Swastyastu ${submittedName}, pesan Anda untuk "${keperluan}" (${kecamatan}) telah kami terima. Tim Sekretariat Peradah Mamuju siap menyambut Anda.`,
     })
     setNama("")
     setKontak("")
@@ -228,11 +367,15 @@ export function PeradahLandingPage() {
       <SiteNavbar />
 
       <main id="beranda">
+        {/* Hero with sacred Aksara Bali opening & mountain parallax */}
         <section
           ref={heroRef}
-          className="relative flex min-h-[clamp(660px,90svh,900px)] flex-col justify-start overflow-hidden bg-background pt-36 pb-28 md:pt-44"
+          className="relative flex min-h-[clamp(660px,90svh,900px)] flex-col justify-start overflow-hidden bg-background pt-34 pb-28 md:pt-42"
         >
-          <div className="hero-horizon-mask pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+          <div
+            className="hero-horizon-mask pointer-events-none absolute inset-0 z-0 overflow-hidden"
+            aria-hidden="true"
+          >
             <img
               ref={heroBgRef}
               src="/assets/hero-horizon.jpg"
@@ -241,7 +384,21 @@ export function PeradahLandingPage() {
             />
           </div>
 
-          <div className="relative z-20 mx-auto flex max-w-[740px] flex-col items-center px-6 pt-4 text-center">
+          <div
+            ref={heroTextRef}
+            className="relative z-10 mx-auto flex max-w-[740px] flex-col items-center px-6 pt-3 text-center will-change-transform"
+          >
+            <motion.span
+              aria-hidden="true"
+              title="Om Swastyastu"
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduced ? 0.1 : 0.45, ease: EASE_OUT }}
+              className="font-balinese mb-3 text-[19px] leading-none text-[#8d704a]/85 select-none sm:text-[23px]"
+            >
+              ᬒᬁ ᬲ᭄ᬯᬲ᭄ᬢ᭄ᬬᬲ᭄ᬢᬸ
+            </motion.span>
+
             <h1 className="font-sans text-[clamp(34px,5.4vw,56px)] leading-[1.12] font-normal tracking-[-0.025em] text-foreground">
               Peradah Mamuju
               <br />
@@ -255,25 +412,35 @@ export function PeradahLandingPage() {
               &ldquo;Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan&rdquo;
             </p>
           </div>
+
         </section>
 
         <BeraksiPenjor items={BERAKSI_ITEMS} />
 
+        {/* Profil — Aksara Bali heading + de-boxed parallax Pura Dawn */}
         <section id="profil" className="pt-20 md:pt-28">
           <div className="mx-auto max-w-[1140px] px-5 md:px-7">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
-              <div className="flex flex-col gap-4">
-                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em] text-foreground">
-                  Berakar pada <em className="text-primary italic">Dharma,</em> bertumbuh bersama Mamuju.
-                </h2>
-                <p className="text-[15px] leading-6 text-muted-foreground">
+              <div className="flex flex-col gap-5">
+                <AksaraHeading
+                  aksara="ᬥᬃᬫ ᬮᬦ᭄ ᬪᬓ᭄ᬢᬶ"
+                  aksaraTitle="Dharma lan Bhakti"
+                >
+                  Berakar pada{" "}
+                  <em className="text-primary italic">
+                    Dharma,
+                  </em>{" "}
+                  bertumbuh bersama Mamuju.
+                </AksaraHeading>
+
+                <p className="text-[15.5px] leading-[1.68] text-muted-foreground">
                   <strong className="font-semibold text-foreground">
                     DPK Peradah Indonesia Kabupaten Mamuju
                   </strong>{" "}
                   merupakan wadah resmi berhimpunnya pemuda-pemudi Hindu di Sulawesi Barat — ruang kaderisasi, pelayanan umat, dan kolaborasi nyata untuk harmoni daerah.
                 </p>
 
-                <div className="mt-2">
+                <div className="mt-1">
                   <Button
                     render={<Link href="/profil" />}
                     size="lg"
@@ -285,99 +452,179 @@ export function PeradahLandingPage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-[20px] border border-border bg-secondary">
-                <img
+              <div
+                ref={profilImageRef}
+                className="overflow-hidden rounded-[24px] bg-secondary/40"
+              >
+                <motion.img
                   src="/assets/pura-dawn.jpg"
                   alt="Ilustrasi Pura di perbukitan Mamuju menghadap fajar pesisir Sulawesi Barat"
-                  className="aspect-[4/3] w-full object-cover"
+                  style={
+                    reduced ? undefined : { y: profilParallaxY, scale: 1.08 }
+                  }
+                  className="aspect-[4/3] w-full object-cover will-change-transform"
                 />
               </div>
             </div>
           </div>
         </section>
 
-        <section id="program" className="pt-20 md:pt-28">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                Program Kerja <em className="text-primary italic">2026–2029</em>
-              </h2>
-              <Button
-                render={<Link href="/program" />}
-                variant="outline"
-                className="h-10 rounded-full px-4 text-[13px]"
-              >
-                Semua Program
-                <ArrowUpRight className="size-3.5" />
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PROGRAM_DIVISIONS.map((division) => (
-                <Card
-                  key={division.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-border bg-background p-5 shadow-none ring-0 transition-[transform,border-color] duration-200 ease-(--ease-out) hover:-translate-y-0.5 hover:border-foreground/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                >
+        {/* Program Kerja — Aksara Bali heading + crossfade preview + musical division rows */}
+        {activeDivision && (
+          <section id="program" className="pt-24 md:pt-32">
+            <div className="mx-auto max-w-[1140px] px-5 md:px-7">
+              <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+                <div className="flex flex-col gap-6 lg:sticky lg:top-28">
                   <div className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-primary">
-                        {division.num}
-                      </span>
-                      <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
-                        {division.items.length} Program
-                      </span>
-                    </div>
-
-                    <CardHeader className="p-0">
-                      <CardTitle className="font-sans text-[16px] leading-snug font-semibold tracking-tight text-foreground">
-                        {division.shortName}
-                      </CardTitle>
-                      <CardDescription className="line-clamp-3 text-[13px] leading-5">
-                        {division.policy}
-                      </CardDescription>
-                    </CardHeader>
-
-                    <ul className="flex flex-col gap-1.5 pt-1 text-xs text-foreground/80">
-                      {division.items.slice(0, 2).map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex items-start gap-2 leading-snug"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="mt-1.5 size-1 shrink-0 rounded-full bg-primary"
-                          />
-                          <span className="line-clamp-1">{item.title}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <AksaraHeading
+                      aksara="ᬓᬃᬬ · ᬧ᭄ᬭᭀᬕ᭄ᬭᬫ᭄"
+                      aksaraTitle="Karya · Program"
+                    >
+                      Program Kerja{" "}
+                      <em className="text-primary italic">
+                        2026–2029
+                      </em>
+                    </AksaraHeading>
+                    <p className="text-[14.5px] leading-6 text-muted-foreground">
+                      {GBHK_META.vision}
+                    </p>
                   </div>
 
-                  <CardFooter className="mt-5 flex flex-col gap-3 p-0">
-                    <Separator />
-                    <Link
-                      href={`/program#${division.id}`}
-                      className="inline-flex h-8 w-full items-center justify-between text-[12.5px] font-semibold text-foreground transition-colors hover:text-primary"
-                    >
-                      Lihat {division.items.length} program
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="size-3.5 transition-transform ease-(--ease-out) group-hover:translate-x-0.5"
-                      />
-                    </Link>
-                  </CardFooter>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
+                  {/* Smooth AnimatePresence crossfade on the sticky division showcase */}
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-secondary">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.div
+                        key={activeDivision.id}
+                        initial={{ opacity: 0, scale: reduced ? 1 : 1.03 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{
+                          duration: reduced ? 0.1 : 0.26,
+                          ease: EASE_OUT,
+                        }}
+                        className="absolute inset-0"
+                      >
+                        <img
+                          src={activeDivision.image}
+                          alt={activeDivision.name}
+                          className="size-full object-cover"
+                        />
+                        <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-foreground/82 via-foreground/22 to-transparent p-5 text-white">
+                          <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-white/75 uppercase">
+                            {activeDivision.num} ·{" "}
+                            {activeDivision.items.length} Program Kerja
+                          </span>
+                          <div className="mt-1 font-serif text-xl leading-snug font-medium">
+                            {activeDivision.shortName}
+                          </div>
+                          <div className="mt-1 text-xs text-white/80">
+                            {activeDivision.wakilKetuaName} &amp;{" "}
+                            {activeDivision.koordinatorName}
+                          </div>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
 
-        <section id="berita" className="pt-20 md:pt-28">
+                  <div>
+                    <Button
+                      render={<Link href="/program" />}
+                      size="lg"
+                      className="h-10 rounded-full px-5 text-[13px]"
+                    >
+                      Lihat Seluruh {totalProgramCount} Program
+                      <ArrowUpRight className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                  {programDivisions.map((division, index) => {
+                    const isActive = division.id === activeDivision.id
+                    return (
+                      <Link
+                        key={division.id}
+                        href={`/program#${division.id}`}
+                        onPointerEnter={(e) => {
+                          if (
+                            e.pointerType === "mouse" &&
+                            division.id !== activeDivisionId
+                          ) {
+                            setActiveDivisionId(division.id)
+                            playDivisionTick(index)
+                          }
+                        }}
+                        onFocus={() => setActiveDivisionId(division.id)}
+                        className={cn(
+                          "group relative grid grid-cols-[36px_minmax(0,1fr)_auto] items-baseline gap-4 px-3.5 py-5 transition-colors duration-150 ease-(--ease-out) sm:gap-6 sm:px-5",
+                          isActive ? "bg-secondary/75" : "hover:bg-secondary/45"
+                        )}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="program-active-rail"
+                            transition={
+                              reduced
+                                ? { duration: 0.1 }
+                                : { type: "spring", duration: 0.28, bounce: 0.08 }
+                            }
+                            aria-hidden="true"
+                            className="absolute inset-y-3 left-0 w-[2.5px] rounded-full bg-primary"
+                          />
+                        )}
+
+                        <span
+                          className={cn(
+                            "font-serif text-xl leading-none italic transition-colors",
+                            isActive
+                              ? "text-primary"
+                              : "text-muted-foreground/70 group-hover:text-primary"
+                          )}
+                        >
+                          {division.num}
+                        </span>
+
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <h3 className="text-[17px] leading-snug font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                            {division.shortName}
+                          </h3>
+                          <p className="text-[13.5px] leading-5 text-muted-foreground">
+                            {division.items
+                              .map((item) => item.title)
+                              .slice(0, 2)
+                              .join(" · ")}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+                          <span className="hidden tabular-nums sm:inline">
+                            {division.items.length} program
+                          </span>
+                          <ArrowUpRight
+                            aria-hidden="true"
+                            className="size-4 text-muted-foreground transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                          />
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Berita & Agenda — Aksara Bali heading + de-boxed editorial rows & open timeline */}
+        <section id="berita" className="pt-24 md:pt-32">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                Kabar Terbaru &amp; <em className="text-primary italic">Jadwal Aksi</em>
-              </h2>
+              <AksaraHeading
+                aksara="ᬯᬃᬢ · ᬅᬕᬾᬦ᭄ᬤ"
+                aksaraTitle="Warta · Agenda"
+              >
+                Kabar Terbaru &amp;{" "}
+                <em className="text-primary italic">Jadwal Aksi</em>
+              </AksaraHeading>
               <Button
                 render={<Link href="/berita" />}
                 variant="outline"
@@ -388,20 +635,21 @@ export function PeradahLandingPage() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-              <div className="flex flex-col gap-4">
-                {NEWS.slice(0, 3).map((item) => (
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-14">
+              {/* De-boxed hairline editorial news list */}
+              <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                {news.slice(0, 3).map((item) => (
                   <Link
                     key={item.id}
                     href={`/berita/${item.slug}`}
-                    className="group block rounded-2xl border border-border bg-background p-4 transition-colors hover:border-foreground/25"
+                    className="group block px-2 py-5 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary/50 sm:px-3"
                   >
-                    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
-                      <div className="h-36 overflow-hidden rounded-xl bg-secondary">
+                    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[184px_minmax(0,1fr)]">
+                      <div className="h-36 overflow-hidden rounded-2xl bg-secondary">
                         <img
                           src={item.image}
                           alt={item.title}
-                          className="size-full object-cover transition-transform duration-250 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                          className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         />
                       </div>
                       <div className="flex min-w-0 flex-col gap-2">
@@ -414,7 +662,7 @@ export function PeradahLandingPage() {
                           <span>·</span>
                           <span>{item.readTime}</span>
                         </div>
-                        <h3 className="line-clamp-2 text-[17px] leading-[23px] font-semibold tracking-tight text-foreground transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
+                        <h3 className="line-clamp-2 text-[17.5px] leading-[24px] font-semibold tracking-tight text-foreground transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
                           {item.title}
                         </h3>
                         <p className="line-clamp-2 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
@@ -422,7 +670,7 @@ export function PeradahLandingPage() {
                         </p>
                         <span className="inline-flex items-center gap-1 pt-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
                           Baca selengkapnya
-                          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                          <ArrowRight className="size-3.5 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5" />
                         </span>
                       </div>
                     </div>
@@ -430,20 +678,28 @@ export function PeradahLandingPage() {
                 ))}
               </div>
 
-              <Card className="rounded-[20px] border border-border bg-secondary py-6 shadow-none ring-0">
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-serif text-[28px] font-medium">
+              {/* De-boxed open editorial Agenda timeline */}
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1">
+                  <span
+                    aria-hidden="true"
+                    className="font-balinese text-[15px] leading-none text-[#8d704a]/80 select-none"
+                  >
+                    ᬅᬕᬾᬦ᭄ᬤ
+                  </span>
+                  <h3 className="font-serif text-[28px] leading-tight font-medium text-foreground">
                     Agenda Mendatang
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  {AGENDAS.map((agenda) => (
+                  </h3>
+                </div>
+
+                <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                  {agendas.map((agenda) => (
                     <div
                       key={agenda.id}
-                      className="grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-background p-3.5"
+                      className="grid grid-cols-[54px_minmax(0,1fr)] items-start gap-4 py-4.5"
                     >
-                      <div className="rounded-xl border border-[#ecd1d3] bg-gradient-to-br from-[#fdf2f2] to-[#f5d8da] px-1 py-2 text-center tabular-nums">
-                        <span className="block text-[19px] leading-tight font-semibold text-foreground">
+                      <div className="rounded-xl border border-[#ecd1d3] bg-linear-to-br from-[#fdf2f2] to-[#f7e2e4] px-1 py-2 text-center tabular-nums">
+                        <span className="block text-[18px] leading-tight font-semibold text-foreground">
                           {agenda.day}
                         </span>
                         <span className="mt-0.5 block text-[10px] font-semibold tracking-[0.06em] text-primary uppercase">
@@ -451,23 +707,23 @@ export function PeradahLandingPage() {
                         </span>
                       </div>
                       <div className="flex min-w-0 flex-col gap-1.5">
-                        <h4 className="text-[14.5px] leading-5 font-semibold text-foreground [overflow-wrap:anywhere]">
+                        <h4 className="text-[15px] leading-5 font-semibold text-foreground [overflow-wrap:anywhere]">
                           {agenda.title}
                         </h4>
-                        <p className="text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">
+                        <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                           {agenda.location}
                         </p>
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <Badge
                             variant="secondary"
-                            className="h-auto shrink-0 whitespace-nowrap rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground"
+                            className="h-auto shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-accent-foreground"
                           >
                             {agenda.status}
                           </Badge>
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="h-auto px-0 text-xs font-semibold text-foreground hover:bg-transparent hover:text-primary"
+                            className="h-auto cursor-pointer px-0 text-xs font-semibold text-foreground hover:bg-transparent hover:text-primary"
                             onClick={() => handleAgendaRsvp(agenda.title)}
                           >
                             Daftar
@@ -477,18 +733,23 @@ export function PeradahLandingPage() {
                       </div>
                     </div>
                   ))}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="dokumentasi" className="pt-20 md:pt-28">
+        {/* Dokumentasi — Aksara Bali heading + editorial gallery spotlight */}
+        <section id="dokumentasi" className="pt-24 md:pt-32">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                Jejak Langkah &amp; <em className="text-primary italic">Kebersamaan</em>
-              </h2>
+              <AksaraHeading
+                aksara="ᬕᬮᬾᬭᬶ · ᬓᭂᬩᭂᬃᬲᬫᬵᬦ᭄"
+                aksaraTitle="Galeri · Kebersamaan"
+              >
+                Jejak Langkah &amp;{" "}
+                <em className="text-primary italic">Kebersamaan</em>
+              </AksaraHeading>
 
               <Button
                 render={<Link href="/dokumentasi" />}
@@ -500,27 +761,39 @@ export function PeradahLandingPage() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-12 gap-4">
-              {GALLERY.slice(0, 5).map((item) => {
+            <div
+              className="grid grid-cols-12 gap-4"
+              onMouseLeave={() => setHoveredGalleryId(null)}
+            >
+              {gallery.slice(0, 5).map((item) => {
                 const isWide = item.wide
+                const isDimmed =
+                  hoveredGalleryId !== null && hoveredGalleryId !== item.id
                 return (
                   <Link
                     key={item.id}
                     href={`/dokumentasi?foto=${item.id}`}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") {
+                        setHoveredGalleryId(item.id)
+                      }
+                    }}
+                    onClick={() => playSoftTap()}
                     className={cn(
-                      "group relative col-span-12 overflow-hidden rounded-2xl border border-border bg-secondary text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "group relative col-span-12 overflow-hidden rounded-[22px] bg-secondary text-left transition-opacity duration-250 ease-(--ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       isWide
                         ? "aspect-[16/10] md:col-span-6"
-                        : "aspect-[4/3] md:col-span-4"
+                        : "aspect-[4/3] md:col-span-4",
+                      isDimmed && "opacity-75"
                     )}
                   >
                     <img
                       src={item.image}
                       alt={item.title}
-                      className="size-full object-cover transition-transform duration-250 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                      className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                     />
-                    <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-transparent via-foreground/10 to-foreground/75 p-4 text-background">
-                      <h3 className="text-base leading-snug font-semibold">
+                    <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-b from-transparent via-foreground/12 to-foreground/78 p-5 text-background">
+                      <h3 className="text-base leading-snug font-semibold transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5">
                         {item.title}
                       </h3>
                       <span className="mt-0.5 block text-xs text-background/85">
@@ -534,242 +807,297 @@ export function PeradahLandingPage() {
           </div>
         </section>
 
-        <section id="kontak" className="pt-20 md:pt-28">
+        {/* Kontak — Aksara Bali heading + de-boxed click-to-copy ledger + folded social icon pills */}
+        <section id="kontak" className="pt-24 md:pt-32">
           <div className="mx-auto max-w-[1140px] px-5 md:px-7">
-            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.95fr_1.05fr]">
-              <div className="flex flex-col gap-6">
-                <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-                  Terhubung &amp; <em className="text-primary italic">Berkolaborasi</em>
-                </h2>
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
+              <div className="flex flex-col gap-7">
+                <AksaraHeading
+                  aksara="ᬲᬫ᭄ᬩᬸᬗ᭄ · ᬓᭀᬦ᭄ᬢᬓ᭄"
+                  aksaraTitle="Sambung · Kontak"
+                >
+                  Terhubung &amp;{" "}
+                  <em className="text-primary italic">Berkolaborasi</em>
+                </AksaraHeading>
 
-                <div className="flex flex-col gap-3.5">
-                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
-                      <MapPin className="size-4" />
-                    </span>
+                {/* De-boxed editorial contact ledger with tactile click-to-copy */}
+                <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-4 py-4">
+                    <MapPin
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 text-primary"
+                    />
                     <div className="min-w-0">
-                      <h3 className="text-[13px] font-semibold text-foreground">
-                        Sekretariat DPK Peradah Mamuju
+                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
+                        {CONTACT_META.addressTitle}
                       </h3>
-                      <p className="mt-1 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                        Jl. Jenderal Sudirman, Kelurahan Binanga, Kecamatan Mamuju, Kabupaten Mamuju, Sulawesi Barat 91511
+                      <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                        {CONTACT_META.address}
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
-                      <Mail className="size-4" />
-                    </span>
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-4 py-4">
+                    <Mail
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 text-primary"
+                    />
                     <div className="min-w-0">
-                      <h3 className="text-[13px] font-semibold text-foreground">
+                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
                         Surel Resmi
                       </h3>
                       <a
-                        href="mailto:sekretariat@peradahmamuju.or.id"
-                        className="mt-1 block text-[13.5px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
+                        href={`mailto:${CONTACT_META.email}`}
+                        className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                       >
-                        sekretariat@peradahmamuju.or.id
+                        {CONTACT_META.email}
                       </a>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyContact("email", CONTACT_META.email)
+                      }
+                      aria-label="Salin alamat surel resmi"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
+                    >
+                      {copiedField === "email" ? (
+                        <>
+                          <Check className="size-3 text-primary" />
+                          <span className="text-primary">Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
-                      <Phone className="size-4" />
-                    </span>
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-4 py-4">
+                    <Phone
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 text-primary"
+                    />
                     <div className="min-w-0">
-                      <h3 className="text-[13px] font-semibold text-foreground">
+                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
                         Narahubung &amp; WhatsApp Sekretariat
                       </h3>
                       <a
-                        href="tel:+6281242001984"
-                        className="mt-1 block text-[13.5px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
+                        href={CONTACT_META.phoneHref}
+                        className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                       >
-                        +62 812-4200-1984 (Humas Peradah Mamuju)
+                        {CONTACT_META.phoneLabel}
                       </a>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyContact("phone", CONTACT_META.phoneLabel)
+                      }
+                      aria-label="Salin nomor WhatsApp sekretariat"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
+                    >
+                      {copiedField === "phone" ? (
+                        <>
+                          <Check className="size-3 text-primary" />
+                          <span className="text-primary">Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-border bg-secondary p-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background text-primary">
-                      <Clock className="size-4" />
-                    </span>
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-4 py-4">
+                    <Clock
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 text-primary"
+                    />
                     <div className="min-w-0">
-                      <h3 className="text-[13px] font-semibold text-foreground">
+                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
                         Jam Layanan Sekretariat
                       </h3>
-                      <p className="mt-1 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                        Senin – Sabtu · 09.00 – 17.00 WITA (Terbuka untuk diskusi &amp; konsultasi kegiatan)
+                      <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                        {CONTACT_META.hours}
                       </p>
                     </div>
                   </div>
                 </div>
+
+                {/* Folded social media pills (replaces the standalone 5-card #sosial section) */}
+                <div id="sosial" className="flex flex-col gap-3 pt-1">
+                  <span className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
+                    Ikuti Gerak Peradah Mamuju
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {SOCIAL_LINKS.map((item) => (
+                      <a
+                        key={item.id}
+                        href={item.href}
+                        target={item.external ? "_blank" : undefined}
+                        rel={item.external ? "noopener noreferrer" : undefined}
+                        onClick={() => playSoftTap()}
+                        title={`${item.name} · ${item.handle}`}
+                        className="group inline-flex items-center gap-2 rounded-full border border-border/85 bg-background px-3.5 py-2 text-[13px] font-medium text-foreground transition-[border-color,background-color,color] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary/80 hover:text-primary active:scale-[0.97]"
+                      >
+                        <SocialIcon id={item.id} />
+                        <span>{item.name}</span>
+                        <ArrowUpRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <Card className="overflow-hidden rounded-2xl border border-border bg-background shadow-none ring-0">
-                <CardHeader className="px-6 pt-6 pb-0">
-                  <CardTitle className="font-serif text-[30px] leading-tight font-medium">
+              {/* Clean, calm secretariat message form */}
+              <div className="rounded-[24px] border border-border/85 bg-background p-6 sm:p-8">
+                <div className="flex flex-col gap-1">
+                  <span
+                    aria-hidden="true"
+                    className="font-balinese text-[15px] leading-none text-[#8d704a]/80 select-none"
+                  >
+                    ᬲᬧ · ᬲᭂᬓ᭄ᬭᭂᬢᬭᬶᬬᬢ᭄
+                  </span>
+                  <h3 className="font-serif text-[30px] leading-tight font-medium text-foreground">
                     Sapa Sekretariat Kami
-                  </CardTitle>
-                </CardHeader>
+                  </h3>
+                </div>
 
-                <CardContent className="px-6 pt-4 pb-6">
-                  <form onSubmit={handleContactSubmit} noValidate className="flex flex-col gap-5">
-                    <FieldGroup className="gap-4">
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Field>
-                          <FieldLabel htmlFor="fNama">Nama Lengkap</FieldLabel>
-                          <Input
-                            ref={nameInputRef}
-                            id="fNama"
-                            value={nama}
-                            onChange={(e) => setNama(e.target.value)}
-                            placeholder="Contoh: I Putu Adi Pratama"
-                            maxLength={120}
-                            autoComplete="name"
-                            enterKeyHint="next"
-                            required
-                          />
-                        </Field>
-
-                        <Field>
-                          <FieldLabel htmlFor="fKecamatan">Kecamatan / Domisili</FieldLabel>
-                          <Select
-                            value={kecamatan}
-                            onValueChange={(value) => {
-                              if (value) setKecamatan(value)
-                            }}
-                          >
-                            <SelectTrigger id="fKecamatan" className="w-full">
-                              <SelectValue placeholder="Pilih kecamatan" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                {DISTRICTS.map((dist) => (
-                                  <SelectItem key={dist} value={dist}>
-                                    {dist}
-                                  </SelectItem>
-                                ))}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Field>
-                          <FieldLabel htmlFor="fKontak">Nomor WhatsApp / Surel</FieldLabel>
-                          <Input
-                            id="fKontak"
-                            value={kontak}
-                            onChange={(e) => setKontak(e.target.value)}
-                            placeholder="0812-xxxx-xxxx"
-                            maxLength={120}
-                            autoComplete="tel"
-                            enterKeyHint="next"
-                            required
-                          />
-                        </Field>
-
-                        <Field>
-                          <FieldLabel htmlFor="fKeperluan">Keperluan</FieldLabel>
-                          <Select
-                            value={keperluan}
-                            onValueChange={(value) => {
-                              if (value) setKeperluan(value)
-                            }}
-                          >
-                            <SelectTrigger id="fKeperluan" className="w-full">
-                              <SelectValue placeholder="Pilih keperluan" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                {PURPOSES.map((purpose) => (
-                                  <SelectItem key={purpose} value={purpose}>
-                                    {purpose}
-                                  </SelectItem>
-                                ))}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      </div>
-
+                <form
+                  onSubmit={handleContactSubmit}
+                  noValidate
+                  className="mt-6 flex flex-col gap-5"
+                >
+                  <FieldGroup className="gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <Field>
-                        <FieldLabel htmlFor="fPesan">Pesan Singkat</FieldLabel>
-                        <Textarea
-                          id="fPesan"
-                          value={pesan}
-                          onChange={(e) => setPesan(e.target.value)}
-                          placeholder="Ceritakan singkat minat, agenda yang ingin diikuti, atau rencana kolaborasi Anda..."
-                          rows={4}
-                          maxLength={1000}
+                        <FieldLabel htmlFor="fNama">Nama Lengkap</FieldLabel>
+                        <Input
+                          ref={nameInputRef}
+                          id="fNama"
+                          value={nama}
+                          onChange={(e) => setNama(e.target.value)}
+                          placeholder="Contoh: I Putu Adi Pratama"
+                          maxLength={120}
+                          autoComplete="name"
+                          enterKeyHint="next"
                           required
                         />
                       </Field>
-                    </FieldGroup>
 
-                    <div className="flex justify-end pt-1">
-                      <Button type="submit" size="lg" className="h-11 rounded-full px-6 text-[13px]">
-                        Kirim Pesan
-                      </Button>
+                      <Field>
+                        <FieldLabel htmlFor="fKecamatan">
+                          Kecamatan / Domisili
+                        </FieldLabel>
+                        <Select
+                          value={kecamatan}
+                          onValueChange={(value) => {
+                            if (value) setKecamatan(value)
+                          }}
+                        >
+                          <SelectTrigger id="fKecamatan" className="w-full">
+                            <SelectValue placeholder="Pilih kecamatan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {DISTRICTS.map((dist) => (
+                                <SelectItem key={dist} value={dist}>
+                                  {dist}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </Field>
                     </div>
 
-                    {formState.kind !== "idle" && (
-                      <Alert variant={formState.kind === "error" ? "destructive" : "default"}>
-                        <CheckCircle2 />
-                        <AlertTitle>
-                          {formState.kind === "error"
-                            ? "Lengkapi Formulir"
-                            : "Pesan Diterima"}
-                        </AlertTitle>
-                        <AlertDescription>{formState.message}</AlertDescription>
-                      </Alert>
-                    )}
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <Field>
+                        <FieldLabel htmlFor="fKontak">
+                          Nomor WhatsApp / Surel
+                        </FieldLabel>
+                        <Input
+                          id="fKontak"
+                          value={kontak}
+                          onChange={(e) => setKontak(e.target.value)}
+                          placeholder="0812-xxxx-xxxx"
+                          maxLength={120}
+                          autoComplete="tel"
+                          enterKeyHint="next"
+                          required
+                        />
+                      </Field>
 
-        <section id="sosial" className="pt-20 md:pt-28">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
-              Ikuti Gerak <em className="text-primary italic">Peradah Mamuju</em>
-            </h2>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {SOCIAL_LINKS.map((item) => (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  target={item.external ? "_blank" : undefined}
-                  rel={item.external ? "noopener noreferrer" : undefined}
-                  className="group flex flex-col gap-3 rounded-2xl border border-border bg-background p-5 transition-[border-color,background-color] duration-150 ease-(--ease-out) hover:border-foreground/25 hover:bg-secondary/60"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
-                        <SocialIcon id={item.id} />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-[15px] font-semibold text-foreground">
-                          {item.name}
-                        </div>
-                        <div className="truncate text-[13px] font-medium text-primary">
-                          {item.handle}
-                        </div>
-                      </div>
+                      <Field>
+                        <FieldLabel htmlFor="fKeperluan">Keperluan</FieldLabel>
+                        <Select
+                          value={keperluan}
+                          onValueChange={(value) => {
+                            if (value) setKeperluan(value)
+                          }}
+                        >
+                          <SelectTrigger id="fKeperluan" className="w-full">
+                            <SelectValue placeholder="Pilih keperluan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {PURPOSES.map((purpose) => (
+                                <SelectItem key={purpose} value={purpose}>
+                                  {purpose}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </Field>
                     </div>
-                    <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+
+                    <Field>
+                      <FieldLabel htmlFor="fPesan">Pesan Singkat</FieldLabel>
+                      <Textarea
+                        id="fPesan"
+                        value={pesan}
+                        onChange={(e) => setPesan(e.target.value)}
+                        placeholder="Ceritakan singkat minat, agenda yang ingin diikuti, atau rencana kolaborasi Anda..."
+                        rows={4}
+                        maxLength={1000}
+                        required
+                      />
+                    </Field>
+                  </FieldGroup>
+
+                  <div className="flex justify-end pt-1">
+                    <Button
+                      type="submit"
+                      size="lg"
+                      className="h-11 rounded-full px-6 text-[13px]"
+                    >
+                      Kirim Pesan
+                    </Button>
                   </div>
-                  <p className="text-[13px] leading-5 text-muted-foreground">
-                    {item.desc}
-                  </p>
-                </a>
-              ))}
+
+                  {formState.kind !== "idle" && (
+                    <Alert
+                      variant={
+                        formState.kind === "error" ? "destructive" : "default"
+                      }
+                    >
+                      <CheckCircle2 />
+                      <AlertTitle>
+                        {formState.kind === "error"
+                          ? "Lengkapi Formulir"
+                          : "Pesan Diterima"}
+                      </AlertTitle>
+                      <AlertDescription>{formState.message}</AlertDescription>
+                    </Alert>
+                  )}
+                </form>
+              </div>
             </div>
           </div>
         </section>
