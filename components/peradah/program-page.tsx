@@ -13,15 +13,26 @@ import {
   GBHK_META,
   PRIORITY_PILLARS,
   PROGRAM_DIVISIONS,
+  type ProgramDivision,
 } from "@/lib/program-data"
 
-export function ProgramPage() {
+interface ProgramPageProps {
+  divisions?: ProgramDivision[]
+  gbhkPeriod?: string
+  gbhkVision?: string
+}
+
+export function ProgramPage({
+  divisions = PROGRAM_DIVISIONS,
+  gbhkPeriod = GBHK_META.period,
+  gbhkVision = GBHK_META.vision,
+}: ProgramPageProps = {}) {
   const [query, setQuery] = React.useState("")
   const normalizedQuery = query.trim().toLowerCase()
 
   const filteredDivisions = React.useMemo(() => {
-    if (!normalizedQuery) return PROGRAM_DIVISIONS
-    return PROGRAM_DIVISIONS.map((division) => {
+    if (!normalizedQuery) return divisions
+    return divisions.map((division) => {
       const divisionMatches =
         `${division.name} ${division.shortName} ${division.policy} ${division.wakilKetuaName} ${division.koordinatorName}`
           .toLowerCase()
@@ -38,7 +49,7 @@ export function ProgramPage() {
       if (matchedItems.length === 0) return null
       return { ...division, items: matchedItems }
     }).filter((entry): entry is NonNullable<typeof entry> => entry !== null)
-  }, [normalizedQuery])
+  }, [divisions, normalizedQuery])
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -49,10 +60,10 @@ export function ProgramPage() {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex min-w-0 flex-col gap-2">
               <h1 className="font-serif text-[clamp(38px,4.8vw,56px)] leading-[1.06] font-normal tracking-[-0.025em]">
-                Program Kerja <em className="text-primary italic">2026–2029</em>
+                Program Kerja <em className="text-primary italic">{gbhkPeriod}</em>
               </h1>
               <p className="max-w-[660px] text-[14.5px] leading-6 text-muted-foreground">
-                {GBHK_META.vision}
+                {gbhkVision}
               </p>
             </div>
 

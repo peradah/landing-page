@@ -9,21 +9,36 @@ import { ArrowRight, Calendar, MapPin, Search, X } from "lucide-react"
 
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
-import { AGENDAS, NEWS } from "@/lib/peradah-data"
+import {
+  AGENDAS,
+  NEWS,
+  type AgendaItem,
+  type NewsItem,
+} from "@/lib/peradah-data"
 
-export function BeritaListPage() {
+interface BeritaListPageProps {
+  news?: NewsItem[]
+  agendas?: AgendaItem[]
+  agendaPeriodLabel?: string
+}
+
+export function BeritaListPage({
+  news = NEWS,
+  agendas = AGENDAS,
+  agendaPeriodLabel = "Desember 2026 – Februari 2027",
+}: BeritaListPageProps = {}) {
   const [query, setQuery] = React.useState("")
 
   const normalizedQuery = query.trim().toLowerCase()
 
   const filteredNews = React.useMemo(() => {
-    return NEWS.filter((item) => {
+    return news.filter((item) => {
       if (!normalizedQuery) return true
       const haystack =
         `${item.title} ${item.excerpt} ${item.category} ${item.author} ${item.location} ${item.body.join(" ")}`.toLowerCase()
       return haystack.includes(normalizedQuery)
     })
-  }, [normalizedQuery])
+  }, [news, normalizedQuery])
 
   const showFeatured = !normalizedQuery && filteredNews.length > 0
   const featured = showFeatured ? filteredNews[0] : null
@@ -39,7 +54,7 @@ export function BeritaListPage() {
             Berita &amp; <em className="text-primary italic">Agenda</em>
           </h1>
 
-          {AGENDAS.length > 0 && (
+          {agendas.length > 0 && (
           <div
             aria-label="Agenda mendatang"
             className="rounded-[24px] border border-border bg-secondary/65 p-5 md:p-7"
@@ -55,7 +70,7 @@ export function BeritaListPage() {
                 </h2>
               </div>
               <span className="text-xs font-medium text-muted-foreground">
-                Desember 2026 – Februari 2027
+                {agendaPeriodLabel}
               </span>
             </div>
 
@@ -70,7 +85,7 @@ export function BeritaListPage() {
               />
 
               <ol className="relative grid grid-cols-1 gap-4 lg:grid-cols-4 lg:gap-4">
-                {AGENDAS.map((agenda) => (
+                {agendas.map((agenda) => (
                   <li
                     key={agenda.id}
                     className="relative flex min-w-0 flex-row items-start gap-4 lg:flex-col lg:gap-3.5"

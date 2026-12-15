@@ -52,7 +52,7 @@ export function GabungKaderDialog({
     }
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!nama.trim() || !kontak.trim()) {
       setStatus({
@@ -62,9 +62,27 @@ export function GabungKaderDialog({
       return
     }
 
+    const submittedName = nama.trim()
+    try {
+      await fetch("/api/cms/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "gabung",
+          nama: submittedName,
+          kecamatan,
+          kontak: kontak.trim(),
+          topik: bidang,
+          pesan: pesan.trim(),
+        }),
+      })
+    } catch {
+      // Keep graceful confirmation if offline/test environment
+    }
+
     setStatus({
       kind: "success",
-      message: `Om Swastyastu ${nama.trim()}, pendaftaran kader Anda untuk ${bidang} (${kecamatan}) telah kami terima. Tim Bidang Organisasi & Keanggotaan akan segera menghubungi Anda.`,
+      message: `Om Swastyastu ${submittedName}, pendaftaran kader Anda untuk ${bidang} (${kecamatan}) telah kami terima. Tim Bidang Organisasi & Keanggotaan akan segera menghubungi Anda.`,
     })
     setNama("")
     setKontak("")

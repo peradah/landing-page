@@ -23,7 +23,7 @@ import {
 
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
-import { GALLERY } from "@/lib/peradah-data"
+import { GALLERY, type GalleryItem } from "@/lib/peradah-data"
 import { cn } from "@/lib/utils"
 
 function getTileSpan(index: number, useBento: boolean) {
@@ -41,40 +41,46 @@ function getTileSpan(index: number, useBento: boolean) {
   return pattern[index % pattern.length]
 }
 
-export function DokumentasiGallery() {
+interface DokumentasiGalleryProps {
+  gallery?: GalleryItem[]
+}
+
+export function DokumentasiGallery({
+  gallery = GALLERY,
+}: DokumentasiGalleryProps = {}) {
   const [query, setQuery] = React.useState("")
   const [viewerOpen, setViewerOpen] = React.useState(false)
-  const [activeId, setActiveId] = React.useState<string>(GALLERY[0].id)
+  const [activeId, setActiveId] = React.useState<string>(gallery[0]?.id ?? "")
 
   React.useEffect(() => {
     const fotoId = new URLSearchParams(window.location.search).get("foto")
-    if (!fotoId || !GALLERY.some((item) => item.id === fotoId)) return
+    if (!fotoId || !gallery.some((item) => item.id === fotoId)) return
     const frameId = window.requestAnimationFrame(() => {
       setActiveId(fotoId)
       setViewerOpen(true)
     })
     return () => window.cancelAnimationFrame(frameId)
-  }, [])
+  }, [gallery])
 
   const thumbRefs = React.useRef<Record<string, HTMLButtonElement | null>>({})
 
   const normalizedQuery = query.trim().toLowerCase()
 
   const items = React.useMemo(() => {
-    return GALLERY.filter((item) => {
+    return gallery.filter((item) => {
       if (!normalizedQuery) return true
       const haystack =
         `${item.title} ${item.category} ${item.location} ${item.date} ${item.meta} ${item.desc}`.toLowerCase()
       return haystack.includes(normalizedQuery)
     })
-  }, [normalizedQuery])
+  }, [gallery, normalizedQuery])
 
   const activeIndex = React.useMemo(() => {
     const idx = items.findIndex((item) => item.id === activeId)
     return idx >= 0 ? idx : 0
   }, [items, activeId])
 
-  const activeItem = items[activeIndex] ?? GALLERY[0]
+  const activeItem = items[activeIndex] ?? gallery[0]
 
   const openPhoto = (id: string) => {
     setActiveId(id)

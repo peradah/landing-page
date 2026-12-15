@@ -46,18 +46,22 @@ import {
   playSuccessChord,
 } from "@/lib/beraksi-sound"
 import {
+  DEFAULT_SITE_SETTINGS,
+  type SiteContentSettings,
+} from "@/lib/cms/types"
+import {
   AGENDAS,
-  BERAKSI_ITEMS,
   DISTRICTS,
   GALLERY,
   NEWS,
   PURPOSES,
-  SOCIAL_LINKS,
+  type AgendaItem,
+  type GalleryItem,
+  type NewsItem,
 } from "@/lib/peradah-data"
 import {
-  GBHK_META,
   PROGRAM_DIVISIONS,
-  TOTAL_PROGRAM_COUNT,
+  type ProgramDivision,
 } from "@/lib/program-data"
 import { cn } from "@/lib/utils"
 
@@ -101,21 +105,21 @@ function SocialIcon({ id }: { id: string }) {
   }
 }
 
-const CONTACT_META = {
-  addressTitle: "Sekretariat DPK Peradah Mamuju",
-  address: "Kawasan Pura Agung Mamuju, Kabupaten Mamuju, Sulawesi Barat",
-  email: "sekretariat@peradahmamuju.org",
-  phoneHref: "https://wa.me/6281200000000",
-  phoneLabel: "+62 812-0000-0000 (Sekretariat)",
-  hours: "Senin – Sabtu, 09.00 – 17.00 WITA",
-} as const
+interface PeradahLandingPageProps {
+  news?: NewsItem[]
+  agendas?: AgendaItem[]
+  gallery?: GalleryItem[]
+  programDivisions?: ProgramDivision[]
+  settings?: SiteContentSettings
+}
 
-export function PeradahLandingPage() {
-  const news = NEWS
-  const agendas = AGENDAS
-  const gallery = GALLERY
-  const programDivisions = PROGRAM_DIVISIONS
-  const totalProgramCount = TOTAL_PROGRAM_COUNT
+export function PeradahLandingPage({
+  news = NEWS,
+  agendas = AGENDAS,
+  gallery = GALLERY,
+  programDivisions = PROGRAM_DIVISIONS,
+  settings = DEFAULT_SITE_SETTINGS,
+}: PeradahLandingPageProps = {}) {
   const reduced = Boolean(useReducedMotion())
 
   const [nama, setNama] = React.useState("")
@@ -142,6 +146,10 @@ export function PeradahLandingPage() {
   const activeDivision =
     programDivisions.find((d) => d.id === activeDivisionId) ??
     programDivisions[0]
+  const totalProgramCount = programDivisions.reduce(
+    (sum, div) => sum + div.items.length,
+    0
+  )
 
   const nameInputRef = React.useRef<HTMLInputElement>(null)
   const heroRef = React.useRef<HTMLElement>(null)
@@ -352,6 +360,23 @@ export function PeradahLandingPage() {
     }
 
     const submittedName = nama.trim()
+    try {
+      await fetch("/api/cms/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "kontak",
+          nama: submittedName,
+          kecamatan,
+          kontak: kontak.trim(),
+          topik: keperluan,
+          pesan: pesan.trim(),
+        }),
+      })
+    } catch {
+      // Keep graceful client confirmation even if offline
+    }
+
     playSuccessChord()
     setFormState({
       kind: "success",
@@ -400,22 +425,33 @@ export function PeradahLandingPage() {
             </motion.span>
 
             <h1 className="font-sans text-[clamp(34px,5.4vw,56px)] leading-[1.12] font-normal tracking-[-0.025em] text-foreground">
-              Peradah Mamuju
+              {settings.heroTitlePrefix}
               <br />
               Bergerak &amp;{" "}
               <em className="font-serif text-[clamp(42px,6.5vw,68px)] font-medium text-primary italic">
-                BERAKSI.
+                {settings.heroTitleHighlight}
               </em>
             </h1>
 
             <p className="mt-5 max-w-[560px] font-serif text-[clamp(20px,2.3vw,25px)] leading-[1.38] text-foreground italic">
-              &ldquo;Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan&rdquo;
+              &ldquo;{settings.heroMotto}&rdquo;
             </p>
           </div>
 
+          <div
+            className="hero-mountains-fg pointer-events-none absolute inset-0 z-20 overflow-hidden"
+            aria-hidden="true"
+          >
+            <img
+              ref={heroFgRef}
+              src="/assets/hero-mountains-cutout.png"
+              alt=""
+              className="relative z-1 size-full object-cover object-bottom will-change-transform"
+            />
+          </div>
         </section>
 
-        <BeraksiPenjor items={BERAKSI_ITEMS} />
+        <BeraksiPenjor items={settings.beraksi} />
 
         {/* Profil — Aksara Bali heading + de-boxed parallax Pura Dawn */}
         <section id="profil" className="pt-20 md:pt-28">
@@ -426,18 +462,18 @@ export function PeradahLandingPage() {
                   aksara="ᬥᬃᬫ ᬮᬦ᭄ ᬪᬓ᭄ᬢᬶ"
                   aksaraTitle="Dharma lan Bhakti"
                 >
-                  Berakar pada{" "}
+                  {settings.profilHeadlinePrefix}{" "}
                   <em className="text-primary italic">
-                    Dharma,
+                    {settings.profilHeadlineHighlight}
                   </em>{" "}
-                  bertumbuh bersama Mamuju.
+                  {settings.profilHeadlineSuffix}
                 </AksaraHeading>
 
                 <p className="text-[15.5px] leading-[1.68] text-muted-foreground">
                   <strong className="font-semibold text-foreground">
                     DPK Peradah Indonesia Kabupaten Mamuju
                   </strong>{" "}
-                  merupakan wadah resmi berhimpunnya pemuda-pemudi Hindu di Sulawesi Barat — ruang kaderisasi, pelayanan umat, dan kolaborasi nyata untuk harmoni daerah.
+                  {settings.profilSummary}
                 </p>
 
                 <div className="mt-1">
@@ -457,7 +493,7 @@ export function PeradahLandingPage() {
                 className="overflow-hidden rounded-[24px] bg-secondary/40"
               >
                 <motion.img
-                  src="/assets/pura-dawn.jpg"
+                  src={settings.profilImage}
                   alt="Ilustrasi Pura di perbukitan Mamuju menghadap fajar pesisir Sulawesi Barat"
                   style={
                     reduced ? undefined : { y: profilParallaxY, scale: 1.08 }
@@ -482,11 +518,11 @@ export function PeradahLandingPage() {
                     >
                       Program Kerja{" "}
                       <em className="text-primary italic">
-                        2026–2029
+                        {settings.gbhkPeriod}
                       </em>
                     </AksaraHeading>
                     <p className="text-[14.5px] leading-6 text-muted-foreground">
-                      {GBHK_META.vision}
+                      {settings.gbhkVision}
                     </p>
                   </div>
 
@@ -829,10 +865,10 @@ export function PeradahLandingPage() {
                     />
                     <div className="min-w-0">
                       <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
-                        {CONTACT_META.addressTitle}
+                        {settings.contactAddressTitle}
                       </h3>
                       <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                        {CONTACT_META.address}
+                        {settings.contactAddress}
                       </p>
                     </div>
                   </div>
@@ -847,16 +883,16 @@ export function PeradahLandingPage() {
                         Surel Resmi
                       </h3>
                       <a
-                        href={`mailto:${CONTACT_META.email}`}
+                        href={`mailto:${settings.contactEmail}`}
                         className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                       >
-                        {CONTACT_META.email}
+                        {settings.contactEmail}
                       </a>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
-                        handleCopyContact("email", CONTACT_META.email)
+                        handleCopyContact("email", settings.contactEmail)
                       }
                       aria-label="Salin alamat surel resmi"
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
@@ -885,16 +921,16 @@ export function PeradahLandingPage() {
                         Narahubung &amp; WhatsApp Sekretariat
                       </h3>
                       <a
-                        href={CONTACT_META.phoneHref}
+                        href={settings.contactPhoneHref}
                         className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                       >
-                        {CONTACT_META.phoneLabel}
+                        {settings.contactPhoneLabel}
                       </a>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
-                        handleCopyContact("phone", CONTACT_META.phoneLabel)
+                        handleCopyContact("phone", settings.contactPhoneLabel)
                       }
                       aria-label="Salin nomor WhatsApp sekretariat"
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
@@ -923,7 +959,7 @@ export function PeradahLandingPage() {
                         Jam Layanan Sekretariat
                       </h3>
                       <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                        {CONTACT_META.hours}
+                        {settings.contactHours}
                       </p>
                     </div>
                   </div>
@@ -935,7 +971,7 @@ export function PeradahLandingPage() {
                     Ikuti Gerak Peradah Mamuju
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
-                    {SOCIAL_LINKS.map((item) => (
+                    {settings.socialLinks.map((item) => (
                       <a
                         key={item.id}
                         href={item.href}

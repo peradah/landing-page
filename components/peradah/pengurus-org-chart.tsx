@@ -38,13 +38,16 @@ import {
 } from "lucide-react"
 
 import { SiteNavbar } from "@/components/peradah/site-navbar"
+import {
+  buildOrgGraph,
+  getAncestorIdsFromMap,
+} from "@/lib/cms/org-graph"
 import { formatCount, getInitials } from "@/lib/format"
 import {
   ALL_ORG_PEOPLE,
   countDescendants,
   DEFAULT_EXPANDED_IDS,
   DEWAN_PENASIHAT,
-  getAncestorIds,
   ORG_PEOPLE_BY_ID,
   PENGURUS_TREE,
   PENGURUS_TREE_DATA,
@@ -225,9 +228,29 @@ function OrgBranch({ person, matchedIds, focusedId }: OrgBranchProps) {
   )
 }
 
-export function PengurusOrgChart() {
+interface PengurusOrgChartProps {
+  people?: OrgPerson[]
+}
+
+export function PengurusOrgChart({ people }: PengurusOrgChartProps = {}) {
+  const graph = React.useMemo(() => {
+    if (!people || people.length === 0) {
+      return {
+        allPeople: ALL_ORG_PEOPLE,
+        peopleById: ORG_PEOPLE_BY_ID,
+        dewanPenasihat: DEWAN_PENASIHAT,
+        pengurusTree: PENGURUS_TREE,
+        treeData: PENGURUS_TREE_DATA,
+        defaultExpandedIds: DEFAULT_EXPANDED_IDS,
+      }
+    }
+    return buildOrgGraph(people)
+  }, [people])
+
   const [treeController] = React.useState(() => createTreeController())
-  const [expanded, setExpanded] = React.useState<string[]>(DEFAULT_EXPANDED_IDS)
+  const [expanded, setExpanded] = React.useState<string[]>(
+    () => graph.defaultExpandedIds
+  )
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [drawerMemberId, setDrawerMemberId] = React.useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = React.useState(false)
@@ -285,12 +308,12 @@ export function PengurusOrgChart() {
 
   const searchMatches = React.useMemo(() => {
     if (!normalizedQuery) return []
-    return ALL_ORG_PEOPLE.filter((person) => {
+    return graph.allPeople.filter((person) => {
       const haystack =
         `${person.name} ${person.role} ${person.division} ${person.district} ${person.tierLabel}`.toLowerCase()
       return haystack.includes(normalizedQuery)
     })
-  }, [normalizedQuery])
+  }, [graph.allPeople, normalizedQuery])
 
   const matchedIds = React.useMemo(() => {
     if (!normalizedQuery) return null
@@ -486,7 +509,7 @@ export function PengurusOrgChart() {
 
   const openPersonDrawer = React.useCallback(
     (personId: string, shouldFocusCanvas = false) => {
-      const person = ORG_PEOPLE_BY_ID[personId]
+      const person = graph.peopleById[personId]
       if (!person) return
 
       setDrawerMemberId(person.id)
@@ -494,7 +517,7 @@ export function PengurusOrgChart() {
 
       if (person.tier !== "penasihat") {
         setSelectedId(person.id)
-        const ancestors = getAncestorIds(person.id)
+        const ancestors = getAncestorIdsFromMap(person.id, graph.peopleById)
         if (ancestors.length > 0) {
           setExpanded((prev) => Array.from(new Set([...prev, ...ancestors])))
         }
@@ -507,7 +530,7 @@ export function PengurusOrgChart() {
         scrollNodeIntoCenter(person.id, true)
       }
     },
-    [pulseFocusNode, scrollNodeIntoCenter]
+    [graph.peopleById, pulseFocusNode, scrollNodeIntoCenter]
   )
 
   const jumpToPerson = React.useCallback(
@@ -525,12 +548,15 @@ export function PengurusOrgChart() {
     if (!query) return
 
     const neededExpanded = new Set(expanded)
-    for (const person of ALL_ORG_PEOPLE) {
+    for (const person of graph.allPeople) {
       if (person.tier === "penasihat") continue
       const haystack =
         `${person.name} ${person.role} ${person.division} ${person.district} ${person.tierLabel}`.toLowerCase()
       if (haystack.includes(query)) {
-        for (const ancestorId of getAncestorIds(person.id)) {
+        for (const ancestorId of getAncestorIdsFromMap(
+          person.id,
+          graph.peopleById
+        )) {
           neededExpanded.add(ancestorId)
         }
       }
@@ -664,11 +690,25 @@ export function PengurusOrgChart() {
     }
   }
 
-  const activePerson = drawerMemberId ? ORG_PEOPLE_BY_ID[drawerMemberId] : null
+  const activePerson = drawerMemberId
+    ? graph.peopleById[drawerMemberId]
+    : null
   const parentPerson = activePerson?.parentId
-    ? ORG_PEOPLE_BY_ID[activePerson.parentId]
+    ? graph.peopleById[activePerson.parentId]
     : null
   const directReports = activePerson?.children ?? []
+  const penasihatChair = graph.dewanPenasihat[0] ?? null
+  const chairIsMatched = penasihatChair
+    ? matchedIds
+      ? matchedIds.has(penasihatChair.id)
+      : true
+    : false
+  const chairIsSelected = Boolean(
+    penasihatChair && drawerMemberId === penasihatChair.id && drawerOpen
+  )
+  const chairIsFocused = Boolean(
+    penasihatChair && focusedId === penasihatChair.id
+  )
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
@@ -781,7 +821,7 @@ export function PengurusOrgChart() {
             </Button>
 
             <Button
-              onClick={() => setExpanded(DEFAULT_EXPANDED_IDS)}
+              onClick={() => setExpanded(graph.defaultExpandedIds)}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-[background-color,border-color,transform] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ChevronsDownUp aria-hidden="true" className="size-3.5" />
@@ -815,45 +855,39 @@ export function PengurusOrgChart() {
           }}
         >
             <div className="flex w-full max-w-[920px] flex-col items-center">
-              {DEWAN_PENASIHAT[0] && (() => {
-                const chair = DEWAN_PENASIHAT[0]
-                const isMatched = matchedIds ? matchedIds.has(chair.id) : true
-                const isSelected = drawerMemberId === chair.id && drawerOpen
-                const isFocused = focusedId === chair.id
-                return (
-                  <Button
-                    key={chair.id}
-                    data-person-id={chair.id}
-                    aria-label={`Buka profil ${chair.name}, ${chair.role}`}
-                    onClick={() => openPersonDrawer(chair.id)}
-                    className={cn(
-                      "flex w-[260px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border bg-background/95 px-4 py-3 text-left transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-(--ease-out) hover:border-primary/50 hover:bg-background active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                      (isSelected || isFocused) &&
-                        "border-solid border-primary ring-3 ring-primary/15",
-                      matchedIds && !isMatched && "opacity-35",
-                      matchedIds && isMatched && "ring-2 ring-primary/40"
-                    )}
+              {penasihatChair && (
+                <Button
+                  key={penasihatChair.id}
+                  data-person-id={penasihatChair.id}
+                  aria-label={`Buka profil ${penasihatChair.name}, ${penasihatChair.role}`}
+                  onClick={() => openPersonDrawer(penasihatChair.id)}
+                  className={cn(
+                    "flex w-[260px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border bg-background/95 px-4 py-3 text-left transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-(--ease-out) hover:border-primary/50 hover:bg-background active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    (chairIsSelected || chairIsFocused) &&
+                      "border-solid border-primary ring-3 ring-primary/15",
+                    matchedIds && !chairIsMatched && "opacity-35",
+                    matchedIds && chairIsMatched && "ring-2 ring-primary/40"
+                  )}
+                >
+                  <Avatar
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-secondary font-serif text-xs font-semibold text-foreground"
                   >
-                    <Avatar
-                      aria-hidden="true"
-                      className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-secondary font-serif text-xs font-semibold text-foreground"
+                    <AvatarFallback>{penasihatChair.initials}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div
+                      title={penasihatChair.name}
+                      className="truncate text-[13px] font-semibold text-foreground"
                     >
-                      <AvatarFallback>{chair.initials}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <div
-                        title={chair.name}
-                        className="truncate text-[13px] font-semibold text-foreground"
-                      >
-                        {chair.name}
-                      </div>
-                      <div className="truncate text-[11px] font-medium text-primary">
-                        {chair.role}
-                      </div>
+                      {penasihatChair.name}
                     </div>
-                  </Button>
-                )
-              })()}
+                    <div className="truncate text-[11px] font-medium text-primary">
+                      {penasihatChair.role}
+                    </div>
+                  </div>
+                </Button>
+              )}
 
               <div
                 aria-hidden="true"
@@ -861,7 +895,7 @@ export function PengurusOrgChart() {
               />
 
               <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {DEWAN_PENASIHAT.slice(1).map((advisor) => {
+                {graph.dewanPenasihat.slice(1).map((advisor) => {
                   const isMatched = matchedIds ? matchedIds.has(advisor.id) : true
                   const isSelected = drawerMemberId === advisor.id && drawerOpen
                   const isFocused = focusedId === advisor.id
@@ -906,9 +940,10 @@ export function PengurusOrgChart() {
               />
             </div>
 
+            {graph.pengurusTree && (
             <Tree
               aria-label="Struktur Pengurus DPK Peradah Mamuju"
-              items={PENGURUS_TREE_DATA}
+              items={graph.treeData}
               controller={treeController}
               value={selectedId}
               onValueChange={(nextValue, details) => {
@@ -925,11 +960,12 @@ export function PengurusOrgChart() {
               className="org-tree"
             >
               <OrgBranch
-                person={PENGURUS_TREE}
+                person={graph.pengurusTree}
                 matchedIds={matchedIds}
                 focusedId={focusedId}
               />
             </Tree>
+            )}
         </div>
       </main>
 

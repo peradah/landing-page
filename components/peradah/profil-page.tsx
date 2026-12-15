@@ -7,13 +7,18 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import {
-  BERAKSI_ITEMS,
-  DISTRICTS,
-  METRICS,
-  PHILOSOPHY,
-} from "@/lib/peradah-data"
+  DEFAULT_SITE_SETTINGS,
+  type SiteContentSettings,
+} from "@/lib/cms/types"
+import { DISTRICTS, PHILOSOPHY } from "@/lib/peradah-data"
 
-export function ProfilPage() {
+interface ProfilPageProps {
+  settings?: SiteContentSettings
+}
+
+export function ProfilPage({
+  settings = DEFAULT_SITE_SETTINGS,
+}: ProfilPageProps = {}) {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <SiteNavbar />
@@ -23,17 +28,22 @@ export function ProfilPage() {
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="flex flex-col gap-4">
               <h1 className="font-serif text-[clamp(38px,4.8vw,58px)] leading-[1.06] font-normal tracking-[-0.025em] text-foreground">
-                Berakar pada <em className="text-primary italic">Dharma,</em> bertumbuh bersama Mamuju.
+                {settings.profilHeadlinePrefix}{" "}
+                <em className="text-primary italic">
+                  {settings.profilHeadlineHighlight}
+                </em>{" "}
+                {settings.profilHeadlineSuffix}
               </h1>
               <p className="text-[15px] leading-6 text-muted-foreground">
                 <strong className="font-semibold text-foreground">
                   Dewan Pimpinan Kabupaten (DPK) Peradah Indonesia Kabupaten Mamuju
                 </strong>{" "}
-                merupakan wadah resmi berhimpunnya pemuda-pemudi Hindu di Kabupaten Mamuju, Sulawesi Barat. Kami hadir sebagai ruang kaderisasi, kepemimpinan, pelayanan umat, sekaligus penggerak karya nyata bagi kemajuan daerah.
+                {settings.profilParagraph1}
               </p>
               <p className="text-[15px] leading-6 text-muted-foreground">
                 Dengan mengusung semangat{" "}
-                <strong className="font-semibold text-foreground">BERAKSI</strong>, Peradah Mamuju mempertemukan kearifan tradisi Hindu dengan energi kolaborasi generasi masa kini — memastikan pemuda Hindu turut merawat harmoni, budaya, lingkungan, dan kemandirian ekonomi masyarakat.
+                <strong className="font-semibold text-foreground">BERAKSI</strong>,{" "}
+                {settings.profilParagraph2}
               </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -58,7 +68,7 @@ export function ProfilPage() {
 
             <div className="overflow-hidden rounded-[20px] border border-border bg-secondary">
               <img
-                src="/assets/pura-dawn.jpg"
+                src={settings.profilImage}
                 alt="Ilustrasi Pura di perbukitan Mamuju menghadap fajar pesisir Sulawesi Barat"
                 className="aspect-[4/3] w-full object-cover"
               />
@@ -68,7 +78,7 @@ export function ProfilPage() {
           <div className="flex flex-col gap-9">
             <Separator />
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-              {METRICS.map((m) => (
+              {settings.metrics.map((m) => (
                 <div key={m.id} className="flex flex-col gap-2">
                   <span className="text-[clamp(32px,3.6vw,42px)] leading-none font-medium tracking-[-0.03em] tabular-nums text-foreground">
                     {m.num}
@@ -149,7 +159,7 @@ export function ProfilPage() {
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {BERAKSI_ITEMS.map((item) => (
+              {settings.beraksi.map((item) => (
                 <div
                   key={item.id}
                   className="flex flex-col gap-1.5 rounded-2xl border border-border bg-background p-4"

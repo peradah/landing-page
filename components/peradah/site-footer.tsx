@@ -99,8 +99,16 @@ export function SiteFooter() {
 
         <Separator className="bg-border/75" />
 
-        <div className="text-xs font-medium text-foreground/75">
-          &copy; {new Date().getFullYear()} DPK Peradah Indonesia Kabupaten Mamuju.
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium text-foreground/75">
+          <span>
+            &copy; {new Date().getFullYear()} DPK Peradah Indonesia Kabupaten Mamuju.
+          </span>
+          <Link
+            href="/dashboard"
+            className="text-foreground/65 transition-colors hover:text-primary"
+          >
+            Dashboard Admin
+          </Link>
         </div>
       </div>
     </footer>
