@@ -2,7 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Music2,
+  Play,
+  Square,
+} from "lucide-react"
 import {
   AnimatePresence,
   animate,
@@ -15,9 +22,18 @@ import {
   type PanInfo,
 } from "motion/react"
 
-import { playBeraksiChime, unlockBeraksiAudio } from "@/lib/beraksi-sound"
+import {
+  BERAKSI_MELODIES,
+  playBeraksiChime,
+  playGamelanStrike,
+  setSoundEnabled,
+  unlockBeraksiAudio,
+  useSoundEnabled,
+} from "@/lib/beraksi-sound"
 import { type BeraksiItem } from "@/lib/peradah-data"
 import { cn } from "@/lib/utils"
+
+const GAMELAN_SOLFEGE = ["Ding", "Dong", "Deng", "Dung", "Dang"] as const
 
 interface BeraksiPenjorProps {
   items: BeraksiItem[]
@@ -117,6 +133,20 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
   const [isPaused, setIsPaused] = React.useState(false)
   const [isInView, setIsInView] = React.useState(true)
   const [stageWidth, setStageWidth] = React.useState(0)
+  const [isPlayingMelody, setIsPlayingMelody] = React.useState(false)
+  const [melodyIndex, setMelodyIndex] = React.useState(0)
+  const [strikeCounts, setStrikeCounts] = React.useState<number[]>([
+    0, 0, 0, 0, 0,
+  ])
+  const [lastStrikeMeta, setLastStrikeMeta] = React.useState<{
+    index: number
+    accent: boolean
+    gong: boolean
+  } | null>(null)
+  const [soundEnabled] = useSoundEnabled()
+
+  const activeMelody = BERAKSI_MELODIES[melodyIndex] ?? BERAKSI_MELODIES[0]
+  const effectivePlaying = isPlayingMelody && soundEnabled && items.length > 0
 
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const tablistRef = React.useRef<HTMLDivElement | null>(null)
@@ -317,40 +347,151 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
     }
   }, [measureConnector])
 
+  const registerKeyStrike = React.useCallback(
+    (index: number, meta: { accent?: boolean; gong?: boolean } = {}) => {
+      setStrikeCounts((prev) =>
+        prev.map((count, idx) => (idx === index ? count + 1 : count))
+      )
+      setLastStrikeMeta({
+        index,
+        accent: Boolean(meta.accent),
+        gong: Boolean(meta.gong),
+      })
+    },
+    []
+  )
+
   const selectIndex = React.useCallback(
     (
       nextIndex: number,
-      options: { rustle?: boolean; sound?: boolean; volume?: number } = {}
+      options: {
+        rustle?: boolean
+        sound?: boolean
+        volume?: number
+        strike?: boolean
+        stopMelody?: boolean
+      } = {}
     ) => {
-      const { rustle = true, sound = true, volume } = options
+      const {
+        rustle = true,
+        sound = true,
+        volume,
+        strike = true,
+        stopMelody = true,
+      } = options
       if (items.length === 0) return
+      if (stopMelody) setIsPlayingMelody(false)
       const normalized = (nextIndex + items.length) % items.length
       setSelection(([prev]) => {
         if (normalized === prev) return [prev, 0]
         const dir = normalized > prev ? 1 : -1
         return [normalized, dir]
       })
+      if (strike) registerKeyStrike(normalized)
       if (rustle) triggerPenjorRustle(normalized)
       if (sound) playBeraksiChime(normalized, volume ? { volume } : undefined)
     },
-    [items.length, triggerPenjorRustle]
+    [items.length, registerKeyStrike, triggerPenjorRustle]
   )
 
   const stepBy = React.useCallback(
     (delta: number, options: { sound?: boolean; volume?: number } = {}) => {
       const { sound = true, volume } = options
       if (items.length === 0) return
+      setIsPlayingMelody(false)
       const next = (safeIndex + delta + items.length) % items.length
       setSelection([next, delta > 0 ? 1 : -1])
+      registerKeyStrike(next)
       triggerPenjorRustle(next)
       if (sound) playBeraksiChime(next, volume ? { volume } : undefined)
     },
-    [items.length, safeIndex, triggerPenjorRustle]
+    [items.length, registerKeyStrike, safeIndex, triggerPenjorRustle]
   )
 
-  // Gentle auto-cycle unless hovered, focused, off-screen, or reduced-motion
+  const toggleMelodyPlayback = React.useCallback(() => {
+    if (effectivePlaying) {
+      setIsPlayingMelody(false)
+      return
+    }
+    if (!soundEnabled) {
+      setSoundEnabled(true)
+    }
+    unlockBeraksiAudio()
+    setIsPlayingMelody(true)
+  }, [effectivePlaying, soundEnabled])
+
+  const selectMelody = React.useCallback(
+    (nextMelodyIdx: number) => {
+      setMelodyIndex(nextMelodyIdx)
+      if (!soundEnabled) {
+        setSoundEnabled(true)
+      }
+      unlockBeraksiAudio()
+      setIsPlayingMelody(true)
+    },
+    [soundEnabled]
+  )
+
+  // Live Balinese Gamelan melody sequencer driving the BERAKSI keys like a metallophone/piano
   React.useEffect(() => {
-    if (reduced || isPaused || !isInView || items.length <= 1) return
+    if (!effectivePlaying || !activeMelody || activeMelody.steps.length === 0) {
+      return
+    }
+
+    let cancelled = false
+    let stepIdx = 0
+    let timerId: number | null = null
+
+    const runStep = () => {
+      if (cancelled) return
+      const step = activeMelody.steps[stepIdx]
+      const normalized = step.index % items.length
+
+      setSelection(([prev]) => [
+        normalized,
+        normalized === prev ? 0 : normalized > prev ? 1 : -1,
+      ])
+      registerKeyStrike(normalized, {
+        accent: step.accent,
+        gong: step.gong,
+      })
+      triggerPenjorRustle(normalized)
+      playGamelanStrike(normalized, {
+        decaySec: activeMelody.decaySec,
+        octave: step.octave,
+        accent: step.accent,
+        gong: step.gong,
+      })
+
+      stepIdx = (stepIdx + 1) % activeMelody.steps.length
+      timerId = window.setTimeout(runStep, step.beats * activeMelody.stepMs)
+    }
+
+    runStep()
+
+    return () => {
+      cancelled = true
+      if (timerId !== null) window.clearTimeout(timerId)
+    }
+  }, [
+    effectivePlaying,
+    activeMelody,
+    items.length,
+    registerKeyStrike,
+    triggerPenjorRustle,
+  ])
+
+  // Gentle auto-cycle unless playing a melody, hovered, focused, off-screen, or reduced-motion
+  React.useEffect(() => {
+    if (
+      effectivePlaying ||
+      reduced ||
+      isPaused ||
+      !isInView ||
+      items.length <= 1
+    ) {
+      return
+    }
     const timer = window.setInterval(() => {
       const next = (safeIndex + 1) % items.length
       setSelection([next, 1])
@@ -358,7 +499,15 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
       playBeraksiChime(next, { volume: 0.048, onlyIfUnlocked: true })
     }, AUTO_CYCLE_MS)
     return () => window.clearInterval(timer)
-  }, [reduced, isPaused, isInView, items.length, safeIndex, triggerPenjorRustle])
+  }, [
+    effectivePlaying,
+    reduced,
+    isPaused,
+    isInView,
+    items.length,
+    safeIndex,
+    triggerPenjorRustle,
+  ])
 
   const handleTabKeyDown = (
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -374,6 +523,8 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
       target = 0
     } else if (event.key === "End") {
       target = items.length - 1
+    } else if (event.key >= "1" && event.key <= String(items.length)) {
+      target = Number(event.key) - 1
     }
     if (target !== null) {
       event.preventDefault()
@@ -494,6 +645,12 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
           {items.map((item, index) => {
             const isActive = index === safeIndex
             const meta = PILLAR_ENRICHMENT[item.id] ?? FALLBACK_ENRICHMENT
+            const keyStrikeSeq = strikeCounts[index] ?? 0
+            const isGongStrike =
+              lastStrikeMeta?.index === index && lastStrikeMeta.gong
+            const isAccentStrike =
+              lastStrikeMeta?.index === index && lastStrikeMeta.accent
+            const solfege = GAMELAN_SOLFEGE[index]
 
             return (
               <button
@@ -509,12 +666,17 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => {
                   const justHoveredSame =
+                    !effectivePlaying &&
                     lastHoverChimeRef.current.index === index &&
                     Date.now() - lastHoverChimeRef.current.at < 300
                   selectIndex(index, { sound: !justHoveredSame })
                 }}
                 onPointerEnter={(e) => {
-                  if (e.pointerType === "mouse" && index !== safeIndex) {
+                  if (
+                    e.pointerType === "mouse" &&
+                    !effectivePlaying &&
+                    index !== safeIndex
+                  ) {
                     lastHoverChimeRef.current = { index, at: Date.now() }
                     selectIndex(index, { sound: true, volume: 0.06 })
                   }
@@ -522,41 +684,126 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
                 onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className="group relative inline-flex cursor-pointer flex-col items-center px-0 py-0 outline-none select-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-primary/45 active:scale-[0.97]"
               >
-                {/* Aksara Bali furigana ruby annotation above each letter group */}
+                {/* Bronze gamelan strike ripple blooming softly behind the struck key */}
+                {keyStrikeSeq > 0 && !reduced && (
+                  <motion.span
+                    key={`ripple-${item.id}-${keyStrikeSeq}`}
+                    aria-hidden="true"
+                    initial={{
+                      scale: 0.55,
+                      opacity: isGongStrike ? 0.5 : isAccentStrike ? 0.42 : 0.32,
+                    }}
+                    animate={{
+                      scale: isGongStrike ? 1.48 : 1.24,
+                      opacity: 0,
+                    }}
+                    transition={{
+                      duration: isGongStrike ? 0.65 : 0.42,
+                      ease: EASE_OUT,
+                    }}
+                    className={cn(
+                      "pointer-events-none absolute top-[54%] left-1/2 -z-10 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-24 md:size-28",
+                      isGongStrike
+                        ? "bg-radial from-[#c8922b]/35 via-primary/20 to-transparent"
+                        : "bg-radial from-primary/28 via-primary/10 to-transparent"
+                    )}
+                  />
+                )}
+
+                {/* Aksara Bali furigana ruby annotation lifting on active/strike */}
                 <motion.span
+                  key={`aksara-${item.id}-${effectivePlaying ? keyStrikeSeq : 0}`}
                   aria-hidden="true"
+                  initial={
+                    effectivePlaying && keyStrikeSeq > 0 && !reduced
+                      ? { y: -7, scale: 1.12 }
+                      : false
+                  }
                   animate={{
                     y: isActive && !reduced ? -3 : 0,
+                    scale: 1,
                   }}
                   transition={{
-                    duration: reduced ? 0.1 : 0.18,
-                    ease: EASE_OUT,
+                    type: "spring",
+                    stiffness: 440,
+                    damping: 22,
+                    mass: 0.6,
                   }}
                   className={cn(
                     "font-balinese mb-1.5 text-[18px] leading-none font-normal transition-colors duration-150 ease-(--ease-out) sm:mb-2 sm:text-[22px] md:text-[26px]",
                     isActive
-                      ? "text-primary"
+                      ? isGongStrike && effectivePlaying
+                        ? "text-[#b67a1e]"
+                        : "text-primary"
                       : "text-[#8a704c]/45 group-hover:text-[#8a704c]/80"
                   )}
                 >
                   {meta.aksara}
                 </motion.span>
 
-                {/* Allo Variable Display letter segment (weight swells smoothly on active) */}
-                <span
+                {/* Allo Variable Display letter segment — dips & rebounds like a struck gamelan/piano key */}
+                <motion.span
+                  key={`key-${item.id}-${keyStrikeSeq}`}
+                  initial={
+                    keyStrikeSeq > 0 && !reduced
+                      ? {
+                          y: isAccentStrike || isGongStrike ? 7 : 5,
+                          scale: 0.94,
+                        }
+                      : false
+                  }
+                  animate={{ y: 0, scale: 1 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 520,
+                    damping: 20,
+                    mass: 0.6,
+                  }}
                   style={{
                     fontVariationSettings: isActive
                       ? '"wght" 780'
                       : '"wght" 460',
                   }}
                   className={cn(
-                    "block font-sans text-[clamp(60px,9.2vw,132px)] leading-[0.88] tracking-[-0.045em] transition-[color,font-variation-settings] duration-150 ease-(--ease-out)",
+                    "block font-sans text-[clamp(60px,9.2vw,132px)] leading-[0.88] tracking-[-0.045em] transition-[color,font-variation-settings] duration-150 ease-(--ease-out) will-change-transform",
                     isActive
                       ? "text-primary"
                       : "text-foreground/18 group-hover:text-foreground/50"
                   )}
                 >
                   {item.key}
+                </motion.span>
+
+                {/* Delicate bronze bilah (key bar) + Pelog note indicator while playing gamelan */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-2 flex flex-col items-center gap-1 transition-opacity duration-200",
+                    effectivePlaying ? "opacity-100" : "opacity-0"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "block h-[3px] w-7 rounded-full transition-[background-color,transform] duration-150 sm:w-9 md:w-11",
+                      isActive
+                        ? isGongStrike
+                          ? "scale-x-110 bg-[#c48724]"
+                          : "scale-x-105 bg-primary"
+                        : "scale-x-75 bg-foreground/15"
+                    )}
+                  />
+                  {solfege && (
+                    <span
+                      className={cn(
+                        "font-mono text-[9.5px] tracking-[0.12em] uppercase transition-colors duration-150",
+                        isActive
+                          ? "font-semibold text-primary"
+                          : "text-muted-foreground/45"
+                      )}
+                    >
+                      {solfege}
+                    </span>
+                  )}
                 </span>
               </button>
             )
@@ -567,7 +814,7 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
         <div
           ref={connectorRef}
           aria-hidden="true"
-          className="pointer-events-none relative mt-2.5 w-full"
+          className="pointer-events-none relative mt-1 w-full"
           style={{ height: CONNECTOR_HEIGHT }}
         >
           {stageWidth > 0 && (
@@ -638,7 +885,7 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
               animate="center"
               exit="exit"
               transition={{
-                duration: reduced ? 0.1 : 0.18,
+                duration: reduced || effectivePlaying ? 0.09 : 0.18,
                 ease: EASE_OUT,
               }}
               className="flex flex-col items-center"
@@ -690,31 +937,155 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
           </AnimatePresence>
         </motion.div>
 
-        {/* Subtle chapter step controls & mobile swipe cue */}
-        <div className="mt-4 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => stepBy(-1, { sound: true })}
-            aria-label="Nilai BERAKSI sebelumnya"
-            className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground/70 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:outline-none active:scale-[0.95]"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
+        {/* Subtle chapter step controls + Gamelan BERAKSI melody player */}
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => stepBy(-1, { sound: true })}
+                aria-label="Nilai BERAKSI sebelumnya"
+                className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground/70 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:outline-none active:scale-[0.95]"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
 
-          <span className="font-mono text-[11.5px] tracking-[0.14em] text-muted-foreground/75 tabular-nums select-none">
-            <span className="font-semibold text-foreground">{stepLabel}</span>
-            <span className="mx-1.5 text-border">/</span>
-            {totalLabel}
-          </span>
+              <span className="font-mono text-[11.5px] tracking-[0.14em] text-muted-foreground/75 tabular-nums select-none">
+                <span className="font-semibold text-foreground">{stepLabel}</span>
+                <span className="mx-1.5 text-border">/</span>
+                {totalLabel}
+              </span>
 
-          <button
-            type="button"
-            onClick={() => stepBy(1, { sound: true })}
-            aria-label="Nilai BERAKSI berikutnya"
-            className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground/70 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:outline-none active:scale-[0.95]"
-          >
-            <ChevronRight className="size-4" />
-          </button>
+              <button
+                type="button"
+                onClick={() => stepBy(1, { sound: true })}
+                aria-label="Nilai BERAKSI berikutnya"
+                className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground/70 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:outline-none active:scale-[0.95]"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
+
+            <span
+              aria-hidden="true"
+              className="h-4 w-px shrink-0 bg-border/80"
+            />
+
+            <button
+              type="button"
+              onClick={toggleMelodyPlayback}
+              aria-pressed={effectivePlaying}
+              aria-label={
+                effectivePlaying
+                  ? "Hentikan melodi gamelan BERAKSI"
+                  : "Mainkan melodi gamelan BERAKSI"
+              }
+              className={cn(
+                "inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[12px] font-medium transition-[background-color,border-color,color,transform] duration-150 ease-(--ease-out) active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:outline-none",
+                effectivePlaying
+                  ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
+                  : "border-border/85 bg-background text-foreground/85 hover:border-primary/40 hover:bg-secondary/70 hover:text-primary"
+              )}
+            >
+              {effectivePlaying ? (
+                <>
+                  <Square
+                    aria-hidden="true"
+                    className="size-3 fill-current"
+                  />
+                  <span>Hentikan</span>
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-flex h-3 items-end gap-[2px]"
+                  >
+                    <motion.span
+                      animate={
+                        reduced ? undefined : { scaleY: [0.35, 1, 0.45, 0.9, 0.35] }
+                      }
+                      transition={{
+                        duration: 0.75,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      className="h-full w-[2px] origin-bottom rounded-full bg-primary"
+                    />
+                    <motion.span
+                      animate={
+                        reduced ? undefined : { scaleY: [0.85, 0.3, 1, 0.4, 0.85] }
+                      }
+                      transition={{
+                        duration: 0.65,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      className="h-full w-[2px] origin-bottom rounded-full bg-primary"
+                    />
+                    <motion.span
+                      animate={
+                        reduced ? undefined : { scaleY: [0.45, 0.95, 0.35, 0.8, 0.45] }
+                      }
+                      transition={{
+                        duration: 0.85,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      className="h-full w-[2px] origin-bottom rounded-full bg-primary"
+                    />
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Play
+                    aria-hidden="true"
+                    className="size-3 fill-current text-primary"
+                  />
+                  <span>Mainkan Gamelan</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Expandable Balinese Gamelan melody selector when playing */}
+          <AnimatePresence initial={false}>
+            {effectivePlaying && (
+              <motion.div
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: reduced ? 0.08 : 0.2, ease: EASE_OUT }}
+                className="flex flex-col items-center gap-2"
+              >
+                <div
+                  role="group"
+                  aria-label="Pilih melodi gamelan BERAKSI"
+                  className="flex flex-wrap items-center justify-center gap-1.5"
+                >
+                  {BERAKSI_MELODIES.map((melody, idx) => {
+                    const isCurrent = idx === melodyIndex
+                    return (
+                      <button
+                        key={melody.id}
+                        type="button"
+                        onClick={() => selectMelody(idx)}
+                        aria-pressed={isCurrent}
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium transition-[background-color,color,transform] duration-150 ease-(--ease-out) active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:outline-none",
+                          isCurrent
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                        )}
+                      >
+                        {isCurrent && (
+                          <Music2 aria-hidden="true" className="size-3" />
+                        )}
+                        <span>{melody.title}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
     </section>

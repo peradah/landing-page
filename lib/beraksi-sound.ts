@@ -144,6 +144,216 @@ function strikeNote(
   oscAttack.stop(startAt + Math.min(0.11, decaySec * 0.5))
 }
 
+function strikeKempulGong(
+  ctx: AudioContext,
+  freq: number,
+  startAt: number,
+  volume: number
+): void {
+  const decaySec = 1.65
+  const master = ctx.createGain()
+  master.gain.setValueAtTime(0.0001, startAt)
+  master.gain.exponentialRampToValueAtTime(volume, startAt + 0.022)
+  master.gain.exponentialRampToValueAtTime(0.0001, startAt + decaySec)
+  master.connect(ctx.destination)
+
+  const oscBase = ctx.createOscillator()
+  oscBase.type = "sine"
+  oscBase.frequency.setValueAtTime(freq, startAt)
+
+  const oscOmbak = ctx.createOscillator()
+  oscOmbak.type = "sine"
+  oscOmbak.frequency.setValueAtTime(freq * 1.0055, startAt)
+
+  const ombakGain = ctx.createGain()
+  ombakGain.gain.setValueAtTime(0.55, startAt)
+
+  oscBase.connect(master)
+  oscOmbak.connect(ombakGain)
+  ombakGain.connect(master)
+
+  oscBase.start(startAt)
+  oscOmbak.start(startAt)
+  oscBase.stop(startAt + decaySec + 0.05)
+  oscOmbak.stop(startAt + decaySec + 0.05)
+}
+
+export interface GamelanNoteStep {
+  /** Which BERAKSI key (0 = BER, 1 = A, 2 = K, 3 = S, 4 = I) is struck. */
+  index: 0 | 1 | 2 | 3 | 4
+  /** Beat duration multiplier relative to the melody's stepMs. */
+  beats: number
+  /** Optional octave shimmer (-1 jegogan, 0 gangsa, 1 kantilan). */
+  octave?: -1 | 0 | 1
+  /** Accentuates mallet strike brightness & volume. */
+  accent?: boolean
+  /** Sounds a deep warm Balinese kempul/gong underneath the beat. */
+  gong?: boolean
+}
+
+export interface BeraksiMelody {
+  id: string
+  title: string
+  subtitle: string
+  stepMs: number
+  decaySec: number
+  steps: readonly GamelanNoteStep[]
+}
+
+export const BERAKSI_MELODIES: readonly BeraksiMelody[] = [
+  {
+    id: "tabuh-pembuka",
+    title: "Tabuh Pembuka",
+    subtitle: "Pelog · Hangat",
+    stepMs: 265,
+    decaySec: 0.62,
+    steps: [
+      { index: 0, beats: 2, gong: true, accent: true },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 2, accent: true },
+      { index: 2, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 1 },
+      { index: 4, beats: 2, accent: true },
+      { index: 3, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 2 },
+      { index: 4, beats: 1, accent: true },
+      { index: 3, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 1 },
+      { index: 1, beats: 2 },
+      { index: 2, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 0, beats: 4, gong: true, accent: true },
+    ],
+  },
+  {
+    id: "kotekan-beraksi",
+    title: "Kotekan Beraksi",
+    subtitle: "Lincah · Ritmis",
+    stepMs: 185,
+    decaySec: 0.42,
+    steps: [
+      { index: 0, beats: 1, gong: true, accent: true },
+      { index: 2, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 3, beats: 1, accent: true },
+      { index: 2, beats: 1 },
+      { index: 4, beats: 1, accent: true },
+      { index: 3, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 4, beats: 1, accent: true },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 0, beats: 1, accent: true },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 1, gong: true, accent: true },
+      { index: 4, beats: 1 },
+      { index: 3, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 4, beats: 1, accent: true },
+      { index: 3, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 0, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 2, beats: 1 },
+      { index: 3, beats: 1 },
+      { index: 4, beats: 2, accent: true },
+      { index: 2, beats: 1 },
+      { index: 0, beats: 3, gong: true, accent: true },
+    ],
+  },
+  {
+    id: "kidung-dharma",
+    title: "Kidung Dharma",
+    subtitle: "Teduh · Meditatif",
+    stepMs: 360,
+    decaySec: 0.96,
+    steps: [
+      { index: 0, beats: 2, gong: true, accent: true },
+      { index: 2, beats: 2 },
+      { index: 3, beats: 3, accent: true },
+      { index: 2, beats: 1 },
+      { index: 1, beats: 2 },
+      { index: 0, beats: 2 },
+      { index: 2, beats: 3, gong: true },
+      { index: 1, beats: 1 },
+      { index: 3, beats: 2 },
+      { index: 4, beats: 3, accent: true },
+      { index: 3, beats: 1 },
+      { index: 2, beats: 2 },
+      { index: 1, beats: 2 },
+      { index: 2, beats: 1 },
+      { index: 1, beats: 1 },
+      { index: 0, beats: 4, gong: true, accent: true },
+    ],
+  },
+] as const
+
+export interface GamelanStrikeOptions {
+  volume?: number
+  decaySec?: number
+  octave?: -1 | 0 | 1
+  accent?: boolean
+  gong?: boolean
+}
+
+/**
+ * Strikes one of the 5 BERAKSI Balinese bronze gamelan keys with optional
+ * upper kantilan shimmer and warm kempul gong resonance on phrase downbeats.
+ */
+export function playGamelanStrike(
+  index: number,
+  options: GamelanStrikeOptions = {}
+): void {
+  if (!isSoundEnabled()) return
+  const {
+    volume = 0.082,
+    decaySec = 0.58,
+    octave = 0,
+    accent = false,
+    gong = false,
+  } = options
+  try {
+    const ctx = getAudioContext()
+    if (!ctx) return
+    if (ctx.state === "suspended") {
+      void ctx.resume()
+    }
+    const safeIdx =
+      ((index % PENTATONIC_5_HZ.length) + PENTATONIC_5_HZ.length) %
+      PENTATONIC_5_HZ.length
+    const baseFreq = PENTATONIC_5_HZ[safeIdx] * Math.pow(2, octave)
+    const now = ctx.currentTime
+    const strikeVol = accent ? Math.min(0.11, volume * 1.18) : volume
+
+    // Main gangsa bronze key
+    strikeNote(ctx, baseFreq, now, strikeVol, decaySec)
+
+    // Delicate octave sparkle on accented melody hits (like paired kantilan)
+    if (accent) {
+      strikeNote(ctx, baseFreq * 2, now + 0.008, strikeVol * 0.24, decaySec * 0.55)
+    }
+
+    // Warm low Kempul/Gong foundation on phrase anchors
+    if (gong) {
+      const gongFreq = safeIdx === 2 || safeIdx === 4 ? 196.0 : 146.83
+      strikeKempulGong(ctx, gongFreq, now, 0.072)
+    }
+  } catch {
+    // Gracefully ignore audio errors in restricted environments
+  }
+}
+
 export interface ChimeOptions {
   /** Peak gain (default 0.075 for direct interaction, lower for ambient transitions). */
   volume?: number
