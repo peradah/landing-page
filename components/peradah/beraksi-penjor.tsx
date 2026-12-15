@@ -15,7 +15,7 @@ import {
   type PanInfo,
 } from "motion/react"
 
-import { playBeraksiChime } from "@/lib/beraksi-sound"
+import { playBeraksiChime, unlockBeraksiAudio } from "@/lib/beraksi-sound"
 import { type BeraksiItem } from "@/lib/peradah-data"
 import { cn } from "@/lib/utils"
 
@@ -115,6 +115,7 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
     [number, number]
   >([0, 1])
   const [isPaused, setIsPaused] = React.useState(false)
+  const [isInView, setIsInView] = React.useState(true)
   const [stageWidth, setStageWidth] = React.useState(0)
 
   const sectionRef = React.useRef<HTMLElement | null>(null)
@@ -124,6 +125,10 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
   const hasMeasuredRef = React.useRef(false)
   const leftRustleTimerRef = React.useRef<number | null>(null)
   const rightRustleTimerRef = React.useRef<number | null>(null)
+  const lastHoverChimeRef = React.useRef<{ index: number; at: number }>({
+    index: -1,
+    at: 0,
+  })
 
   // Live curved connector geometry
   const rawStartX = useMotionValue(0)
@@ -209,7 +214,26 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
   )
 
   React.useEffect(() => {
+    const unlock = () => unlockBeraksiAudio()
+    window.addEventListener("pointerdown", unlock, { once: true, passive: true })
+    window.addEventListener("keydown", unlock, { once: true })
+
+    const section = sectionRef.current
+    let io: IntersectionObserver | null = null
+    if (section && typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          if (entry) setIsInView(entry.isIntersecting)
+        },
+        { threshold: 0.25 }
+      )
+      io.observe(section)
+    }
+
     return () => {
+      window.removeEventListener("pointerdown", unlock)
+      window.removeEventListener("keydown", unlock)
+      io?.disconnect()
       if (leftRustleTimerRef.current !== null) {
         window.clearTimeout(leftRustleTimerRef.current)
       }
@@ -282,9 +306,9 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
   const selectIndex = React.useCallback(
     (
       nextIndex: number,
-      options: { rustle?: boolean; sound?: boolean } = {}
+      options: { rustle?: boolean; sound?: boolean; volume?: number } = {}
     ) => {
-      const { rustle = true, sound = false } = options
+      const { rustle = true, sound = true, volume } = options
       if (items.length === 0) return
       const normalized = (nextIndex + items.length) % items.length
       setSelection(([prev]) => {
@@ -293,31 +317,34 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
         return [normalized, dir]
       })
       if (rustle) triggerPenjorRustle(normalized)
-      if (sound) playBeraksiChime(normalized)
+      if (sound) playBeraksiChime(normalized, volume ? { volume } : undefined)
     },
     [items.length, triggerPenjorRustle]
   )
 
   const stepBy = React.useCallback(
-    (delta: number, options: { sound?: boolean } = {}) => {
-      const { sound = false } = options
+    (delta: number, options: { sound?: boolean; volume?: number } = {}) => {
+      const { sound = true, volume } = options
       if (items.length === 0) return
       const next = (safeIndex + delta + items.length) % items.length
       setSelection([next, delta > 0 ? 1 : -1])
       triggerPenjorRustle(next)
-      if (sound) playBeraksiChime(next)
+      if (sound) playBeraksiChime(next, volume ? { volume } : undefined)
     },
     [items.length, safeIndex, triggerPenjorRustle]
   )
 
-  // Gentle auto-cycle unless hovered, focused, or reduced-motion
+  // Gentle auto-cycle unless hovered, focused, off-screen, or reduced-motion
   React.useEffect(() => {
-    if (reduced || isPaused || items.length <= 1) return
+    if (reduced || isPaused || !isInView || items.length <= 1) return
     const timer = window.setInterval(() => {
-      setSelection(([prev]) => [(prev + 1) % items.length, 1])
+      const next = (safeIndex + 1) % items.length
+      setSelection([next, 1])
+      triggerPenjorRustle(next)
+      playBeraksiChime(next, { volume: 0.048, onlyIfUnlocked: true })
     }, AUTO_CYCLE_MS)
     return () => window.clearInterval(timer)
-  }, [reduced, isPaused, items.length, safeIndex])
+  }, [reduced, isPaused, isInView, items.length, safeIndex, triggerPenjorRustle])
 
   const handleTabKeyDown = (
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -455,10 +482,16 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
                 aria-selected={isActive}
                 aria-controls={`beraksi-panel-${item.id}`}
                 tabIndex={isActive ? 0 : -1}
-                onClick={() => selectIndex(index, { sound: true })}
+                onClick={() => {
+                  const justHoveredSame =
+                    lastHoverChimeRef.current.index === index &&
+                    Date.now() - lastHoverChimeRef.current.at < 300
+                  selectIndex(index, { sound: !justHoveredSame })
+                }}
                 onPointerEnter={(e) => {
                   if (e.pointerType === "mouse" && index !== safeIndex) {
-                    selectIndex(index, { sound: false })
+                    lastHoverChimeRef.current = { index, at: Date.now() }
+                    selectIndex(index, { sound: true, volume: 0.06 })
                   }
                 }}
                 onKeyDown={(e) => handleTabKeyDown(e, index)}

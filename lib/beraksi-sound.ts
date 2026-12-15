@@ -1,7 +1,6 @@
 /**
  * Synthesizes a subtle Balinese bronze gender-chime note on the warm
  * 5-tone pentatonic scale (D5, E5, G5, A5, C6) using Web Audio API.
- * Designed exclusively for explicit user click / keyboard interactions.
  */
 
 const PENTATONIC_FREQS_HZ = [587.33, 659.25, 783.99, 880.0, 1046.5] as const
@@ -21,11 +20,38 @@ function getAudioContext(): AudioContext | null {
   return sharedCtx
 }
 
-export function playBeraksiChime(index: number): void {
+/**
+ * Unlocks the shared AudioContext on the first user gesture so subsequent
+ * hover, swipe, and visible auto-cycle transitions play without delay.
+ */
+export function unlockBeraksiAudio(): void {
+  try {
+    const ctx = getAudioContext()
+    if (ctx && ctx.state === "suspended") {
+      void ctx.resume()
+    }
+  } catch {
+    // Ignore audio errors in restricted environments
+  }
+}
+
+export interface ChimeOptions {
+  /** Peak gain (default 0.075 for direct interaction, lower for ambient transitions). */
+  volume?: number
+  /** Skip attempting to resume a suspended context (used for background auto-cycle). */
+  onlyIfUnlocked?: boolean
+}
+
+export function playBeraksiChime(
+  index: number,
+  options: ChimeOptions = {}
+): void {
+  const { volume = 0.075, onlyIfUnlocked = false } = options
   try {
     const ctx = getAudioContext()
     if (!ctx) return
     if (ctx.state === "suspended") {
+      if (onlyIfUnlocked) return
       void ctx.resume()
     }
 
@@ -38,7 +64,7 @@ export function playBeraksiChime(index: number): void {
     const now = ctx.currentTime
     const master = ctx.createGain()
     master.gain.setValueAtTime(0.0001, now)
-    master.gain.exponentialRampToValueAtTime(0.075, now + 0.006)
+    master.gain.exponentialRampToValueAtTime(volume, now + 0.006)
     master.gain.exponentialRampToValueAtTime(0.0001, now + 0.48)
     master.connect(ctx.destination)
 
