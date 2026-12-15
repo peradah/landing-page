@@ -89,7 +89,6 @@ export const NAV_LINKS = [
   { href: "/program", label: "Program" },
   { href: "/berita", label: "Berita" },
   { href: "/dokumentasi", label: "Dokumentasi" },
-  { href: "/#kontak", label: "Kontak" },
 ] as const
 
 export const BERAKSI_ITEMS: BeraksiItem[] = [

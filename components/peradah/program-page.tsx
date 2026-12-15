@@ -1,11 +1,10 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 import { Button } from "@ui-sdk/react/button"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input, InputClear, InputGroup } from "@ui-sdk/react/input"
-import { ArrowUpRight, Calendar, Search, Target, Users, X } from "lucide-react"
+import { Calendar, Search, Target, Users, X } from "lucide-react"
 
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
@@ -14,7 +13,6 @@ import {
   GBHK_META,
   PRIORITY_PILLARS,
   PROGRAM_DIVISIONS,
-  TOTAL_PROGRAM_COUNT,
 } from "@/lib/program-data"
 
 export function ProgramPage() {
@@ -41,11 +39,6 @@ export function ProgramPage() {
       return { ...division, items: matchedItems }
     }).filter((entry): entry is NonNullable<typeof entry> => entry !== null)
   }, [normalizedQuery])
-
-  const visibleProgramCount = React.useMemo(
-    () => filteredDivisions.reduce((sum, d) => sum + d.items.length, 0),
-    [filteredDivisions]
-  )
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -89,15 +82,13 @@ export function ProgramPage() {
           </div>
 
           {!normalizedQuery && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
               {PRIORITY_PILLARS.map((pillar) => (
-                <div
-                  key={pillar.num}
-                  className="flex flex-col gap-2 rounded-2xl border border-border bg-secondary/45 p-5"
-                >
-                  <span className="font-mono text-xs font-semibold text-primary">
-                    PILAR {pillar.num}
-                  </span>
+                <div key={pillar.num} className="flex flex-col gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-[1.5px] w-6 bg-primary/45"
+                  />
                   <h2 className="text-[15px] leading-snug font-semibold tracking-tight text-foreground">
                     {pillar.title}
                   </h2>
@@ -108,20 +99,6 @@ export function ProgramPage() {
               ))}
             </div>
           )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-xs font-medium text-muted-foreground">
-            <span className="tabular-nums">
-              Menampilkan {visibleProgramCount} dari {TOTAL_PROGRAM_COUNT} program
-              kerja · {filteredDivisions.length} bidang
-            </span>
-            <Link
-              href="/pengurus"
-              className="inline-flex items-center gap-1 font-semibold text-foreground transition-colors hover:text-primary"
-            >
-              Lihat Struktur Pengurus
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          </div>
 
           {filteredDivisions.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-secondary/40 px-6 py-14 text-center">
@@ -145,9 +122,6 @@ export function ProgramPage() {
                 >
                   <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                     <div className="flex min-w-0 flex-col gap-1.5">
-                      <span className="font-mono text-xs font-semibold tracking-[0.06em] text-primary">
-                        BIDANG {division.num}
-                      </span>
                       <h2 className="font-serif text-[clamp(26px,3vw,34px)] leading-tight font-medium tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]">
                         {division.name}
                       </h2>

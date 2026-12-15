@@ -263,7 +263,7 @@ export function BeraksiRope({ items }: BeraksiRopeProps) {
                     }}
                   />
 
-                  {/* Pendulum: tie cord + clasp + card swaying gently in the wind */}
+                  {/* Pendulum: fine thread + eyelet + parchment bookmark tag */}
                   <div
                     className="tridatu-pendulum flex flex-1 flex-row items-center lg:w-full lg:flex-col"
                     style={{
@@ -271,29 +271,36 @@ export function BeraksiRope({ items }: BeraksiRopeProps) {
                       animationDelay: timing.delay,
                     }}
                   >
-                    {/* Short tie cord between knot and clasp */}
+                    {/* Fine hanging thread between knot and tag eyelet */}
                     <span
                       aria-hidden="true"
-                      className="-ml-0.5 h-[1.5px] w-3 shrink-0 bg-linear-to-r from-[#8e1318] to-[#d4c0c2] lg:mt-[-2px] lg:ml-0 lg:h-4 lg:w-[1.5px] lg:bg-linear-to-b"
+                      className="-ml-0.5 h-px w-4 shrink-0 bg-gradient-to-r from-[#8e1318]/80 to-[#c81920]/35 lg:mt-[-2px] lg:ml-0 lg:h-5 lg:w-px lg:bg-gradient-to-b"
                     />
 
-                    {/* Dark clasp / pin holding the card */}
-                    <span
-                      aria-hidden="true"
-                      className="relative z-20 -mr-[2.5px] h-4 w-[5px] shrink-0 rounded-[3px] bg-foreground shadow-[0_1px_2px_rgba(18,5,5,0.2)] lg:mr-0 lg:-mb-[3px] lg:h-[5px] lg:w-4"
-                    />
+                    {/* Editorial hanging paper tag matching the watercolor palette */}
+                    <div className="tridatu-card relative flex flex-1 flex-col gap-2 rounded-lg border border-border/80 bg-background/92 px-4 pt-4 pb-5 shadow-[0_14px_30px_-18px_rgba(48,12,14,0.18)] backdrop-blur-[3px] lg:w-full lg:items-center lg:px-4 lg:pt-6 lg:pb-5 lg:text-center dark:border-border">
+                      {/* Punched eyelet ring where the thread passes through */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 -left-[5px] size-2.5 -translate-y-1/2 rounded-full border border-primary/45 bg-background ring-2 ring-background/90 lg:top-2.5 lg:left-1/2 lg:-translate-x-1/2 lg:translate-y-0"
+                      />
 
-                    {/* Hanging card */}
-                    <div className="tridatu-card flex flex-1 flex-col gap-1.5 rounded-[12px] border border-[#eadedf] bg-secondary p-4 shadow-[0_6px_16px_-8px_rgba(48,12,14,0.16),0_1px_2px_rgba(48,12,14,0.05)] lg:w-full dark:border-border">
-                      <span className="font-serif text-[28px] leading-none font-semibold text-primary">
+                      <span className="font-serif text-[32px] leading-none font-normal text-primary italic">
                         {item.key}
                       </span>
-                      <div className="text-sm font-semibold tracking-tight text-foreground">
-                        <strong className="font-bold text-primary">
+
+                      <span
+                        aria-hidden="true"
+                        className="h-px w-7 bg-primary/25"
+                      />
+
+                      <div className="text-[13.5px] font-semibold tracking-tight text-foreground">
+                        <strong className="font-semibold text-primary">
                           {item.prefix}
                         </strong>
                         {item.rest}
                       </div>
+
                       <p className="text-[12.5px] leading-[19px] text-muted-foreground">
                         {item.desc}
                       </p>

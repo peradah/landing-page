@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
 
+import { GabungKaderDialog } from "@/components/peradah/gabung-kader-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -21,6 +22,7 @@ export function SiteNavbar() {
   const pathname = usePathname()
   const [scrolled, setScrolled] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const [joinOpen, setJoinOpen] = React.useState(false)
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -30,7 +32,8 @@ export function SiteNavbar() {
   }, [])
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-[calc(1.25rem+env(safe-area-inset-top,0px))] z-40 flex justify-center px-4">
+    <>
+      <header className="pointer-events-none fixed inset-x-0 top-[calc(1.25rem+env(safe-area-inset-top,0px))] z-40 flex justify-center px-4">
       <nav
         aria-label="Navigasi utama"
         className={cn(
@@ -86,8 +89,9 @@ export function SiteNavbar() {
 
         <div className="flex items-center gap-2">
           <Button
-            render={<Link href="/#kontak" />}
+            type="button"
             size="lg"
+            onClick={() => setJoinOpen(true)}
             className="hidden h-9 rounded-full px-5 text-[13px] md:inline-flex"
           >
             Gabung Kader
@@ -148,32 +152,25 @@ export function SiteNavbar() {
                     </SheetClose>
                   )
                 })}
-                <SheetClose
-                  render={
-                    <Link
-                      href="/#sosial"
-                      className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
-                    />
-                  }
-                >
-                  7. Media Sosial
-                </SheetClose>
               </div>
-              <SheetClose
-                render={
-                  <Button
-                    render={<Link href="/#kontak" />}
-                    size="lg"
-                    className="h-11 w-full rounded-full"
-                  />
-                }
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => {
+                  setMobileOpen(false)
+                  setJoinOpen(true)
+                }}
+                className="h-11 w-full rounded-full"
               >
-                Gabung Bersama Kami
-              </SheetClose>
+                Gabung Kader
+              </Button>
             </SheetContent>
           </Sheet>
         </div>
       </nav>
-    </header>
+      </header>
+
+      <GabungKaderDialog open={joinOpen} onOpenChange={setJoinOpen} />
+    </>
   )
 }

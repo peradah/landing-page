@@ -53,8 +53,15 @@ import {
 import { cn } from "@/lib/utils"
 
 const MIN_ZOOM = 0.35
-const MAX_ZOOM = 1.5
+const MAX_ZOOM = 2
 const ZOOM_STEP = 0.15
+const INITIAL_CAMERA_Y = 160
+
+interface CameraState {
+  x: number
+  y: number
+  zoom: number
+}
 
 const TIER_CARD_STYLES: Record<OrgPerson["tier"], string> = {
   penasihat:
@@ -227,22 +234,52 @@ export function PengurusOrgChart() {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [searchMenuOpen, setSearchMenuOpen] = React.useState(false)
   const [focusedId, setFocusedId] = React.useState<string | null>(null)
-  const [zoom, setZoom] = React.useState(1)
-  const [canvasSize, setCanvasSize] = React.useState({ width: 0, height: 0 })
+  const [camera, setCamera] = React.useState<CameraState>({
+    x: 0,
+    y: INITIAL_CAMERA_Y,
+    zoom: 1,
+  })
+  const [isAnimatingCamera, setIsAnimatingCamera] = React.useState(false)
   const [isPanning, setIsPanning] = React.useState(false)
 
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const contentRef = React.useRef<HTMLDivElement>(null)
   const searchBoxRef = React.useRef<HTMLDivElement>(null)
+  const cameraRef = React.useRef<CameraState>(camera)
+  React.useEffect(() => {
+    cameraRef.current = camera
+  }, [camera])
+
+  const activePointersRef = React.useRef<Map<number, { x: number; y: number }>>(
+    new Map()
+  )
   const panStateRef = React.useRef<{
     active: boolean
     startX: number
     startY: number
-    scrollLeft: number
-    scrollTop: number
-  }>({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 })
+    originX: number
+    originY: number
+  }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0 })
+  const pinchStateRef = React.useRef<{
+    active: boolean
+    startDist: number
+    startZoom: number
+    startMidX: number
+    startMidY: number
+    originX: number
+    originY: number
+  }>({
+    active: false,
+    startDist: 0,
+    startZoom: 1,
+    startMidX: 0,
+    startMidY: 0,
+    originX: 0,
+    originY: 0,
+  })
   const hasCenteredRef = React.useRef(false)
   const focusTimeoutRef = React.useRef<number | null>(null)
+  const animTimeoutRef = React.useRef<number | null>(null)
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
 
@@ -260,45 +297,115 @@ export function PengurusOrgChart() {
     return new Set(searchMatches.map((person) => person.id))
   }, [normalizedQuery, searchMatches])
 
+  const animateCameraTo = React.useCallback(
+    (updater: (prev: CameraState) => CameraState) => {
+      setIsAnimatingCamera(true)
+      setCamera(updater)
+      if (animTimeoutRef.current !== null) {
+        window.clearTimeout(animTimeoutRef.current)
+      }
+      animTimeoutRef.current = window.setTimeout(() => {
+        setIsAnimatingCamera(false)
+      }, 320)
+    },
+    []
+  )
+
+  const zoomAtPoint = React.useCallback(
+    (
+      nextZoomRaw: number,
+      anchorX: number,
+      anchorY: number,
+      animate: boolean
+    ) => {
+      const update = (prev: CameraState): CameraState => {
+        const nextZoom = clampZoom(nextZoomRaw)
+        if (nextZoom === prev.zoom) return prev
+        const ratio = nextZoom / prev.zoom
+        return {
+          x: anchorX - (anchorX - prev.x) * ratio,
+          y: anchorY - (anchorY - prev.y) * ratio,
+          zoom: nextZoom,
+        }
+      }
+
+      if (animate) {
+        animateCameraTo(update)
+      } else {
+        setIsAnimatingCamera(false)
+        setCamera(update)
+      }
+    },
+    [animateCameraTo]
+  )
+
+  const zoomAtViewportCenter = React.useCallback(
+    (nextZoom: number) => {
+      const vp = viewportRef.current
+      const anchorX = vp ? vp.clientWidth / 2 : 0
+      const anchorY = vp ? vp.clientHeight / 2 : 0
+      zoomAtPoint(nextZoom, anchorX, anchorY, true)
+    },
+    [zoomAtPoint]
+  )
+
   React.useEffect(() => {
     const content = contentRef.current
-    if (!content) return
-
-    const updateSize = () => {
-      const width = content.scrollWidth
-      const height = content.scrollHeight
-      setCanvasSize((prev) =>
-        prev.width === width && prev.height === height ? prev : { width, height }
-      )
-    }
-
-    updateSize()
-    const observer = new ResizeObserver(updateSize)
-    observer.observe(content)
-    return () => observer.disconnect()
-  }, [expanded])
-
-  React.useEffect(() => {
-    if (hasCenteredRef.current || canvasSize.width === 0) return
     const vp = viewportRef.current
-    if (!vp) return
+    if (!content || !vp) return
 
-    const overflowX = vp.scrollWidth - vp.clientWidth
-    if (overflowX > 0) {
-      vp.scrollLeft = overflowX / 2
+    const centerInitially = () => {
+      if (hasCenteredRef.current) return
+      const contentW = content.scrollWidth
+      const vpW = vp.clientWidth
+      if (contentW === 0 || vpW === 0) return
+
+      hasCenteredRef.current = true
+      setCamera((prev) => ({
+        ...prev,
+        x: Math.round((vpW - contentW * prev.zoom) / 2),
+        y: INITIAL_CAMERA_Y,
+      }))
     }
-    hasCenteredRef.current = true
-  }, [canvasSize.width])
+
+    centerInitially()
+    const observer = new ResizeObserver(centerInitially)
+    observer.observe(content)
+    observer.observe(vp)
+    return () => observer.disconnect()
+  }, [])
 
   React.useEffect(() => {
     const vp = viewportRef.current
     if (!vp) return
 
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
-      const delta = event.deltaY < 0 ? 0.08 : -0.08
-      setZoom((prev) => clampZoom(prev + delta))
+      setIsAnimatingCamera(false)
+
+      if (event.ctrlKey || event.metaKey) {
+        const rect = vp.getBoundingClientRect()
+        const anchorX = event.clientX - rect.left
+        const anchorY = event.clientY - rect.top
+        const factor = Math.exp(-event.deltaY * 0.006)
+        setCamera((prev) => {
+          const nextZoom = clampZoom(prev.zoom * factor)
+          if (nextZoom === prev.zoom) return prev
+          const ratio = nextZoom / prev.zoom
+          return {
+            x: anchorX - (anchorX - prev.x) * ratio,
+            y: anchorY - (anchorY - prev.y) * ratio,
+            zoom: nextZoom,
+          }
+        })
+        return
+      }
+
+      setCamera((prev) => ({
+        ...prev,
+        x: prev.x - event.deltaX,
+        y: prev.y - event.deltaY,
+      }))
     }
 
     vp.addEventListener("wheel", onWheel, { passive: false })
@@ -324,6 +431,9 @@ export function PengurusOrgChart() {
       if (focusTimeoutRef.current !== null) {
         window.clearTimeout(focusTimeoutRef.current)
       }
+      if (animTimeoutRef.current !== null) {
+        window.clearTimeout(animTimeoutRef.current)
+      }
     }
   }, [])
 
@@ -340,33 +450,28 @@ export function PengurusOrgChart() {
 
           const vpRect = vp.getBoundingClientRect()
           const nodeRect = nodeEl.getBoundingClientRect()
+          if (vpRect.width === 0 || nodeRect.width === 0) return
+
           const drawerAllowance =
             accountForDrawer && window.innerWidth >= 1024 ? 440 : 0
-          const usableWidth = Math.max(240, vp.clientWidth - drawerAllowance)
+          const usableWidth = Math.max(240, vpRect.width - drawerAllowance)
+          const targetScreenX = vpRect.left + usableWidth / 2
+          const targetScreenY = vpRect.top + 88 + (vpRect.height - 88) / 2
+          const nodeCenterX = nodeRect.left + nodeRect.width / 2
+          const nodeCenterY = nodeRect.top + nodeRect.height / 2
 
-          const targetLeft =
-            vp.scrollLeft +
-            (nodeRect.left - vpRect.left) -
-            usableWidth / 2 +
-            nodeRect.width / 2
-          const targetTop =
-            vp.scrollTop +
-            (nodeRect.top - vpRect.top) -
-            vp.clientHeight / 2 +
-            nodeRect.height / 2
+          const dx = targetScreenX - nodeCenterX
+          const dy = targetScreenY - nodeCenterY
 
-          const reduced = window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-          ).matches
-          vp.scrollTo({
-            left: Math.max(0, targetLeft),
-            top: Math.max(0, targetTop),
-            behavior: reduced ? "auto" : "smooth",
-          })
+          animateCameraTo((prev) => ({
+            ...prev,
+            x: prev.x + dx,
+            y: prev.y + dy,
+          }))
         })
       })
     },
-    []
+    [animateCameraTo]
   )
 
   const pulseFocusNode = React.useCallback((personId: string) => {
@@ -438,47 +543,71 @@ export function PengurusOrgChart() {
     const content = contentRef.current
     if (!vp || !content) return
 
-    const availableW = Math.max(320, vp.clientWidth - 64)
-    const availableH = Math.max(320, vp.clientHeight - 180)
+    const topPadding = 160
+    const bottomPadding = 64
+    const sidePadding = 64
+    const availableW = Math.max(280, vp.clientWidth - sidePadding * 2)
+    const availableH = Math.max(240, vp.clientHeight - topPadding - bottomPadding)
     const naturalW = content.scrollWidth || 1
     const naturalH = content.scrollHeight || 1
-    const nextZoom = clampZoom(Math.min(availableW / naturalW, availableH / naturalH, 1))
-    setZoom(nextZoom)
+    const nextZoom = clampZoom(
+      Math.min(availableW / naturalW, availableH / naturalH, 1)
+    )
+    const nextX = (vp.clientWidth - naturalW * nextZoom) / 2
+    const nextY =
+      topPadding + Math.max(0, (availableH - naturalH * nextZoom) / 2)
 
-    window.requestAnimationFrame(() => {
-      const overflowX = vp.scrollWidth - vp.clientWidth
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches
-      vp.scrollTo({
-        left: Math.max(0, overflowX / 2),
-        top: 0,
-        behavior: reduced ? "auto" : "smooth",
-      })
-    })
+    animateCameraTo(() => ({ x: nextX, y: nextY, zoom: nextZoom }))
   }
 
   const handleCanvasPointerDown = (
     event: React.PointerEvent<HTMLDivElement>
   ) => {
-    if (event.button !== 0) return
+    if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) {
+      return
+    }
     const target = event.target as HTMLElement
-    if (
+    const isInteractiveTarget = Boolean(
       target.closest(
         'button, a, input, [data-slot="tree-label"], [data-slot="tree-indicator"]'
       )
-    ) {
+    )
+    if (isInteractiveTarget && event.button !== 1) {
       return
     }
-    const vp = viewportRef.current
-    if (!vp) return
+
+    setIsAnimatingCamera(false)
+    activePointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    })
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values())
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1
+      const midX = (pts[0].x + pts[1].x) / 2
+      const midY = (pts[0].y + pts[1].y) / 2
+      panStateRef.current.active = false
+      pinchStateRef.current = {
+        active: true,
+        startDist: dist,
+        startZoom: cameraRef.current.zoom,
+        startMidX: midX,
+        startMidY: midY,
+        originX: cameraRef.current.x,
+        originY: cameraRef.current.y,
+      }
+      setIsPanning(true)
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
 
     panStateRef.current = {
       active: true,
       startX: event.clientX,
       startY: event.clientY,
-      scrollLeft: vp.scrollLeft,
-      scrollTop: vp.scrollTop,
+      originX: cameraRef.current.x,
+      originY: cameraRef.current.y,
     }
     setIsPanning(true)
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -487,20 +616,52 @@ export function PengurusOrgChart() {
   const handleCanvasPointerMove = (
     event: React.PointerEvent<HTMLDivElement>
   ) => {
-    if (!panStateRef.current.active) return
-    const vp = viewportRef.current
-    if (!vp) return
+    if (!activePointersRef.current.has(event.pointerId)) return
+    activePointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    })
 
+    if (pinchStateRef.current.active && activePointersRef.current.size === 2) {
+      const vp = viewportRef.current
+      const rect = vp?.getBoundingClientRect()
+      const pts = Array.from(activePointersRef.current.values())
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1
+      const midX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0)
+      const midY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0)
+      const startMidX = pinchStateRef.current.startMidX - (rect?.left ?? 0)
+      const startMidY = pinchStateRef.current.startMidY - (rect?.top ?? 0)
+      const nextZoom = clampZoom(
+        pinchStateRef.current.startZoom * (dist / pinchStateRef.current.startDist)
+      )
+      const ratio = nextZoom / pinchStateRef.current.startZoom
+      setCamera({
+        x: midX - (startMidX - pinchStateRef.current.originX) * ratio,
+        y: midY - (startMidY - pinchStateRef.current.originY) * ratio,
+        zoom: nextZoom,
+      })
+      return
+    }
+
+    if (!panStateRef.current.active) return
     const dx = event.clientX - panStateRef.current.startX
     const dy = event.clientY - panStateRef.current.startY
-    vp.scrollLeft = panStateRef.current.scrollLeft - dx
-    vp.scrollTop = panStateRef.current.scrollTop - dy
+    setCamera((prev) => ({
+      ...prev,
+      x: panStateRef.current.originX + dx,
+      y: panStateRef.current.originY + dy,
+    }))
   }
 
-  const endPan = () => {
-    if (!panStateRef.current.active) return
-    panStateRef.current.active = false
-    setIsPanning(false)
+  const endPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(event.pointerId)
+    if (activePointersRef.current.size < 2) {
+      pinchStateRef.current.active = false
+    }
+    if (activePointersRef.current.size === 0) {
+      panStateRef.current.active = false
+      setIsPanning(false)
+    }
   }
 
   const activePerson = drawerMemberId ? ORG_PEOPLE_BY_ID[drawerMemberId] : null
@@ -637,30 +798,22 @@ export function PengurusOrgChart() {
         onPointerUp={endPan}
         onPointerCancel={endPan}
         className={cn(
-          "relative z-10 h-full w-full overflow-auto pt-44 pb-24 px-10 [overscroll-behavior:contain]",
-          isPanning ? "cursor-grabbing select-none" : "cursor-grab"
+          "relative z-10 h-full w-full touch-none overflow-hidden select-none",
+          isPanning ? "cursor-grabbing" : "cursor-grab"
         )}
       >
         <div
-          className="mx-auto flex justify-center"
-          style={
-            canvasSize.width > 0
-              ? {
-                  width: Math.ceil(canvasSize.width * zoom),
-                  height: Math.ceil(canvasSize.height * zoom),
-                  minWidth: "100%",
-                }
-              : undefined
-          }
+          ref={contentRef}
+          className={cn(
+            "absolute top-0 left-0 flex w-max flex-col items-center will-change-transform",
+            isAnimatingCamera &&
+              "transition-transform duration-300 ease-(--ease-out) motion-reduce:transition-none"
+          )}
+          style={{
+            transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.zoom})`,
+            transformOrigin: "0 0",
+          }}
         >
-          <div
-            ref={contentRef}
-            className="flex w-max flex-col items-center"
-            style={{
-              transform: `scale(${zoom})`,
-              transformOrigin: "top center",
-            }}
-          >
             <div className="flex w-full max-w-[920px] flex-col items-center">
               {DEWAN_PENASIHAT[0] && (() => {
                 const chair = DEWAN_PENASIHAT[0]
@@ -777,7 +930,6 @@ export function PengurusOrgChart() {
                 focusedId={focusedId}
               />
             </Tree>
-          </div>
         </div>
       </main>
 
@@ -788,8 +940,8 @@ export function PengurusOrgChart() {
       >
         <Button
           aria-label="Perkecil bagan"
-          disabled={zoom <= MIN_ZOOM}
-          onClick={() => setZoom((prev) => clampZoom(prev - ZOOM_STEP))}
+          disabled={camera.zoom <= MIN_ZOOM}
+          onClick={() => zoomAtViewportCenter(camera.zoom - ZOOM_STEP)}
           className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Minus aria-hidden="true" className="size-3.5" />
@@ -797,16 +949,16 @@ export function PengurusOrgChart() {
 
         <Button
           aria-label="Reset zoom ke 100%"
-          onClick={() => setZoom(1)}
+          onClick={() => zoomAtViewportCenter(1)}
           className="inline-flex h-8 min-w-[52px] cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          {Math.round(zoom * 100)}%
+          {Math.round(camera.zoom * 100)}%
         </Button>
 
         <Button
           aria-label="Perbesar bagan"
-          disabled={zoom >= MAX_ZOOM}
-          onClick={() => setZoom((prev) => clampZoom(prev + ZOOM_STEP))}
+          disabled={camera.zoom >= MAX_ZOOM}
+          onClick={() => zoomAtViewportCenter(camera.zoom + ZOOM_STEP)}
           className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-secondary active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <Plus aria-hidden="true" className="size-3.5" />

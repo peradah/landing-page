@@ -4,7 +4,7 @@ import { Separator } from "@/components/ui/separator"
 
 export function SiteFooter() {
   return (
-    <footer className="relative mt-20 overflow-hidden bg-background pt-14 pb-[calc(clamp(200px,26vw,310px)+env(safe-area-inset-bottom,0px))] md:mt-24 md:pt-16">
+    <footer className="relative mt-20 overflow-hidden bg-background pt-20 pb-[calc(clamp(108px,13vw,160px)+env(safe-area-inset-bottom,0px))] md:mt-24 md:pt-28">
       <div
         aria-hidden="true"
         className="footer-horizon-mask pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"

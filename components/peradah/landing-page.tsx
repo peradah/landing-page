@@ -26,13 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -50,20 +43,12 @@ import {
   BERAKSI_ITEMS,
   DISTRICTS,
   GALLERY,
-  METRICS,
   NEWS,
   PURPOSES,
   SOCIAL_LINKS,
 } from "@/lib/peradah-data"
 import { PROGRAM_DIVISIONS } from "@/lib/program-data"
 import { cn } from "@/lib/utils"
-
-interface ModalPayload {
-  image?: string
-  eyebrow: string
-  title: string
-  paragraphs: string[]
-}
 
 function SocialIcon({ id }: { id: string }) {
   switch (id) {
@@ -104,8 +89,6 @@ function SocialIcon({ id }: { id: string }) {
 }
 
 export function PeradahLandingPage() {
-  const [modalData, setModalData] = React.useState<ModalPayload | null>(null)
-
   const [nama, setNama] = React.useState("")
   const [kecamatan, setKecamatan] = React.useState<string>(DISTRICTS[0])
   const [kontak, setKontak] = React.useState("")
@@ -271,34 +254,13 @@ export function PeradahLandingPage() {
             <p className="mt-5 max-w-[560px] font-serif text-[clamp(20px,2.3vw,25px)] leading-[1.38] text-foreground italic">
               &ldquo;Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan&rdquo;
             </p>
-
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button
-                render={<Link href="/profil" />}
-                size="lg"
-                className="h-11 rounded-full px-6 text-[13px]"
-              >
-                Kenali Peradah Mamuju
-              </Button>
-              <Button
-                render={<a href="#program" />}
-                variant="outline"
-                size="lg"
-                className="h-11 rounded-full bg-background/95 pr-5 pl-1.5 text-[13px]"
-              >
-                <span className="grid size-8 place-items-center rounded-full bg-foreground text-background">
-                  <ArrowRight className="size-3.5" />
-                </span>
-                Lihat Program Kerja
-              </Button>
-            </div>
           </div>
         </section>
 
         <BeraksiRope items={BERAKSI_ITEMS} />
 
         <section id="profil" className="pt-20 md:pt-28">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-12 px-5 md:px-7">
+          <div className="mx-auto max-w-[1140px] px-5 md:px-7">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="flex flex-col gap-4">
                 <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em] text-foreground">
@@ -311,7 +273,7 @@ export function PeradahLandingPage() {
                   merupakan wadah resmi berhimpunnya pemuda-pemudi Hindu di Sulawesi Barat — ruang kaderisasi, pelayanan umat, dan kolaborasi nyata untuk harmoni daerah.
                 </p>
 
-                <div className="mt-2 flex flex-wrap items-center gap-3">
+                <div className="mt-2">
                   <Button
                     render={<Link href="/profil" />}
                     size="lg"
@@ -319,15 +281,6 @@ export function PeradahLandingPage() {
                   >
                     Lihat Profil Lengkap
                     <ArrowRight className="size-3.5" />
-                  </Button>
-                  <Button
-                    render={<Link href="/pengurus" />}
-                    variant="outline"
-                    size="lg"
-                    className="h-10 rounded-full px-5 text-[13px]"
-                  >
-                    Struktur Pengurus
-                    <ArrowUpRight className="size-3.5" />
                   </Button>
                 </div>
               </div>
@@ -339,23 +292,6 @@ export function PeradahLandingPage() {
                   className="aspect-[4/3] w-full object-cover"
                 />
               </div>
-            </div>
-
-            <div className="flex flex-col gap-8">
-              <Separator />
-              <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-                {METRICS.map((m) => (
-                  <div key={m.id} className="flex flex-col gap-2">
-                    <span className="text-[clamp(32px,3.6vw,42px)] leading-none font-medium tracking-[-0.03em] tabular-nums text-foreground">
-                      {m.num}
-                    </span>
-                    <span className="text-[13px] leading-[19px] text-muted-foreground">
-                      {m.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <Separator />
             </div>
           </div>
         </section>
@@ -419,26 +355,16 @@ export function PeradahLandingPage() {
 
                   <CardFooter className="mt-5 flex flex-col gap-3 p-0">
                     <Separator />
-                    <Button
-                      variant="ghost"
-                      className="h-8 w-full justify-between px-0 text-[12.5px] font-semibold text-foreground hover:bg-transparent hover:text-primary"
-                      onClick={() =>
-                        setModalData({
-                          eyebrow: `Bidang ${division.num} · ${division.wakilKetuaName} & ${division.koordinatorName}`,
-                          title: division.name,
-                          paragraphs: [
-                            division.policy,
-                            ...division.items.map(
-                              (item) =>
-                                `${item.no}. ${item.title} (${item.timeline}) — ${item.objective} Target: ${item.target}`
-                            ),
-                          ],
-                        })
-                      }
+                    <Link
+                      href={`/program#${division.id}`}
+                      className="inline-flex h-8 w-full items-center justify-between text-[12.5px] font-semibold text-foreground transition-colors hover:text-primary"
                     >
                       Lihat {division.items.length} program
-                      <ArrowRight data-icon="inline-end" />
-                    </Button>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-3.5 transition-transform ease-(--ease-out) group-hover:translate-x-0.5"
+                      />
+                    </Link>
                   </CardFooter>
                 </Card>
               ))}
@@ -681,9 +607,7 @@ export function PeradahLandingPage() {
                 </div>
               </div>
 
-              <Card className="overflow-hidden rounded-[20px] border border-border bg-background pt-0 shadow-none ring-0">
-                <div className="tridatu-banner h-2 w-full" aria-hidden="true" />
-
+              <Card className="overflow-hidden rounded-2xl border border-border bg-background shadow-none ring-0">
                 <CardHeader className="px-6 pt-6 pb-0">
                   <CardTitle className="font-serif text-[30px] leading-tight font-medium">
                     Sapa Sekretariat Kami
@@ -812,36 +736,38 @@ export function PeradahLandingPage() {
 
         <section id="sosial" className="pt-20 md:pt-28">
           <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <h2 className="text-center font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
+            <h2 className="font-serif text-[clamp(36px,4.2vw,52px)] leading-[1.08] font-normal tracking-[-0.025em]">
               Ikuti Gerak <em className="text-primary italic">Peradah Mamuju</em>
             </h2>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {SOCIAL_LINKS.map((item) => (
                 <a
                   key={item.id}
                   href={item.href}
                   target={item.external ? "_blank" : undefined}
                   rel={item.external ? "noopener noreferrer" : undefined}
-                  className="group flex flex-col justify-between gap-5 rounded-2xl border border-border bg-background p-5 transition-[transform,border-color,background-color] duration-200 ease-(--ease-out) hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-secondary motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className="group flex flex-col gap-3 rounded-2xl border border-border bg-background p-5 transition-[border-color,background-color] duration-150 ease-(--ease-out) hover:border-foreground/25 hover:bg-secondary/60"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="grid size-10 place-items-center rounded-xl border border-border bg-secondary text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
-                      <SocialIcon id={item.id} />
-                    </span>
-                    <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                        <SocialIcon id={item.id} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-[15px] font-semibold text-foreground">
+                          {item.name}
+                        </div>
+                        <div className="truncate text-[13px] font-medium text-primary">
+                          {item.handle}
+                        </div>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
                   </div>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-[15px] font-semibold text-foreground">
-                      {item.name}
-                    </span>
-                    <span className="text-[13px] font-medium text-primary [overflow-wrap:anywhere]">
-                      {item.handle}
-                    </span>
-                    <p className="mt-1 text-xs leading-[18px] text-muted-foreground">
-                      {item.desc}
-                    </p>
-                  </div>
+                  <p className="text-[13px] leading-5 text-muted-foreground">
+                    {item.desc}
+                  </p>
                 </a>
               ))}
             </div>
@@ -850,43 +776,6 @@ export function PeradahLandingPage() {
       </main>
 
       <SiteFooter />
-
-      <Dialog
-        open={modalData !== null}
-        onOpenChange={(open) => {
-          if (!open) setModalData(null)
-        }}
-      >
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
-          {modalData && (
-            <>
-              {modalData.image && (
-                <img
-                  src={modalData.image}
-                  alt={modalData.title}
-                  className="aspect-[16/10] max-h-80 w-full rounded-2xl bg-secondary object-cover"
-                />
-              )}
-              <DialogHeader>
-                <span className="text-xs font-semibold tracking-[0.06em] text-primary uppercase">
-                  {modalData.eyebrow}
-                </span>
-                <DialogTitle className="font-serif text-3xl leading-tight font-medium">
-                  {modalData.title}
-                </DialogTitle>
-                <DialogDescription className="sr-only">
-                  Detail informasi {modalData.title}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-3 text-[15px] leading-6 text-muted-foreground">
-                {modalData.paragraphs.map((paragraph, idx) => (
-                  <p key={`${modalData.title}-${idx}`}>{paragraph}</p>
-                ))}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

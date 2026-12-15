@@ -1,0 +1,62 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, test, vi } from "vitest"
+
+import { SiteNavbar } from "@/components/peradah/site-navbar"
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/program",
+}))
+
+describe("SiteNavbar GabungKaderDialog", () => {
+  test("opens on click and stays open when interacting with inputs, selects, and backdrop", async () => {
+    const user = userEvent.setup()
+    render(<SiteNavbar />)
+
+    await user.click(screen.getByRole("button", { name: "Gabung Kader" }))
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Gabung Kader Peradah",
+    })
+    expect(dialog).toBeTruthy()
+    expect(dialog.closest("header")).toBeNull()
+    expect(dialog.className).toContain("pointer-events-auto")
+
+    const nameInput = screen.getByLabelText("Nama Lengkap")
+    await user.click(nameInput)
+    await user.type(nameInput, "Putu Hendra")
+    expect((nameInput as HTMLInputElement).value).toBe("Putu Hendra")
+    expect(
+      screen.getByRole("dialog", { name: "Gabung Kader Peradah" })
+    ).toBeTruthy()
+
+    const selectTrigger = screen.getByLabelText("Kecamatan")
+    await user.click(selectTrigger)
+    const kalukku = await screen.findByRole("option", { name: "Kec. Kalukku" })
+    await user.click(kalukku)
+    expect(
+      screen.getByRole("dialog", { name: "Gabung Kader Peradah" })
+    ).toBeTruthy()
+
+    const contactInput = screen.getByLabelText("WhatsApp / Surel")
+    await user.type(contactInput, "081234567890")
+    await user.click(screen.getByRole("button", { name: "Kirim Pendaftaran" }))
+
+    expect(await screen.findByText("Pendaftaran Diterima")).toBeTruthy()
+    expect(
+      screen.getByRole("dialog", { name: "Gabung Kader Peradah" })
+    ).toBeTruthy()
+  })
+})
