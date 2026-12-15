@@ -494,7 +494,7 @@ export function PeradahLandingPage({
                   {settings.profilSummary}
                 </p>
 
-                <div className="mt-1">
+                <div className="mt-1 flex flex-wrap items-center gap-5">
                   <Button
                     render={<Link href="/profil" />}
                     size="lg"
@@ -503,6 +503,31 @@ export function PeradahLandingPage({
                     Lihat Profil Lengkap
                     <ArrowRight className="size-3.5" />
                   </Button>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-5 border-t border-border/70 pt-5">
+                  <img
+                    src="/assets/logo-peradah-42.png"
+                    alt="42 Tahun Peradah Indonesia — Digdaya Peradah Merawat Indonesia"
+                    width={728}
+                    height={919}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-12 w-auto object-contain select-none sm:h-14"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="h-8 w-px shrink-0 bg-border/80"
+                  />
+                  <img
+                    src="/assets/logo-spirit-of-hindu.png"
+                    alt="Spirit of Hindu — Peradah Indonesia"
+                    width={605}
+                    height={374}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-9 w-auto object-contain select-none sm:h-10"
+                  />
                 </div>
               </div>
 

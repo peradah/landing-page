@@ -64,6 +64,31 @@ export function ProfilPage({
                   Gabung Kader
                 </Button>
               </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-border/70 pt-5">
+                <img
+                  src="/assets/logo-peradah-42.png"
+                  alt="42 Tahun Peradah Indonesia — Digdaya Peradah Merawat Indonesia"
+                  width={728}
+                  height={919}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-12 w-auto object-contain select-none sm:h-14"
+                />
+                <span
+                  aria-hidden="true"
+                  className="h-8 w-px shrink-0 bg-border/80"
+                />
+                <img
+                  src="/assets/logo-spirit-of-hindu.png"
+                  alt="Spirit of Hindu — Peradah Indonesia"
+                  width={605}
+                  height={374}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-9 w-auto object-contain select-none sm:h-10"
+                />
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-[20px] border border-border bg-secondary">
