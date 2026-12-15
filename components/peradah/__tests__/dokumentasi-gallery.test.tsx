@@ -68,6 +68,43 @@ describe("DokumentasiGallery", () => {
     await user.click(screen.getByRole("button", { name: "Tutup penampil gambar" }))
   })
 
+  test("viewer zoom controls zoom in, zoom out, reset, and reset when switching photos", async () => {
+    const user = userEvent.setup()
+    render(<DokumentasiGallery />)
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Lihat foto Fajar Persembahyangan Bersama",
+      })
+    )
+
+    const zoomOutBtn = screen.getByRole("button", { name: "Perkecil gambar" })
+    const resetBtn = screen.getByRole("button", { name: "Reset zoom gambar" })
+    const zoomInBtn = screen.getByRole("button", { name: "Perbesar gambar" })
+
+    expect(resetBtn.textContent).toBe("100%")
+    expect((zoomOutBtn as HTMLButtonElement).disabled).toBe(true)
+
+    await user.click(zoomInBtn)
+    expect(resetBtn.textContent).toBe("150%")
+    expect((zoomOutBtn as HTMLButtonElement).disabled).toBe(false)
+
+    await user.click(zoomInBtn)
+    expect(resetBtn.textContent).toBe("200%")
+
+    await user.click(zoomOutBtn)
+    expect(resetBtn.textContent).toBe("150%")
+
+    await user.click(screen.getByRole("button", { name: "Foto berikutnya" }))
+    expect(resetBtn.textContent).toBe("100%")
+
+    await user.keyboard("+")
+    expect(resetBtn.textContent).toBe("150%")
+
+    await user.click(resetBtn)
+    expect(resetBtn.textContent).toBe("100%")
+  })
+
   test("an agent can filter the gallery and inspect named viewer controls", async () => {
     render(<DokumentasiGallery />)
 

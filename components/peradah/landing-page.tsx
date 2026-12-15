@@ -405,7 +405,7 @@ export function PeradahLandingPage({
         {/* Hero with sacred Aksara Bali opening & mountain parallax */}
         <section
           ref={heroRef}
-          className="relative flex min-h-[clamp(660px,90svh,900px)] flex-col justify-start overflow-hidden bg-background pt-34 pb-28 md:pt-42"
+          className="relative flex min-h-[490px] flex-col justify-start overflow-hidden bg-background pt-28 pb-16 sm:min-h-[560px] md:min-h-[clamp(660px,90svh,900px)] md:pt-42 md:pb-28"
         >
           <div
             className="hero-horizon-mask pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -508,7 +508,7 @@ export function PeradahLandingPage({
 
               <div
                 ref={profilImageRef}
-                className="overflow-hidden rounded-[24px] bg-secondary/40"
+                className="hidden overflow-hidden rounded-[24px] bg-secondary/40 lg:block"
               >
                 <motion.img
                   src={settings.profilImage}
@@ -843,11 +843,12 @@ export function PeradahLandingPage({
               </div>
 
               <div
-                className="grid grid-cols-12 gap-4"
+                className="grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-4"
                 onMouseLeave={() => setHoveredGalleryId(null)}
               >
-                {gallery.slice(0, 5).map((item) => {
+                {gallery.slice(0, 5).map((item, index) => {
                   const isWide = item.wide
+                  const isMobileFeatured = index === 0
                   const isDimmed =
                     hoveredGalleryId !== null && hoveredGalleryId !== item.id
                   return (
@@ -861,10 +862,13 @@ export function PeradahLandingPage({
                       }}
                       onClick={() => playSoftTap()}
                       className={cn(
-                        "group relative col-span-12 overflow-hidden rounded-[22px] bg-secondary text-left transition-opacity duration-250 ease-(--ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        "group relative overflow-hidden rounded-[18px] bg-secondary text-left transition-opacity duration-250 ease-(--ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:rounded-[22px]",
+                        isMobileFeatured
+                          ? "col-span-2 aspect-[16/10]"
+                          : "col-span-1 aspect-[4/3]",
                         isWide
-                          ? "aspect-[16/10] md:col-span-6"
-                          : "aspect-[4/3] md:col-span-4",
+                          ? "md:col-span-6 md:aspect-[16/10]"
+                          : "md:col-span-4 md:aspect-[4/3]",
                         isDimmed && "opacity-75"
                       )}
                     >
@@ -873,11 +877,11 @@ export function PeradahLandingPage({
                         alt={item.title}
                         className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                       />
-                      <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-b from-transparent via-foreground/12 to-foreground/78 p-5 text-background">
-                        <h3 className="text-base leading-snug font-semibold transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5">
+                      <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-b from-transparent via-foreground/12 to-foreground/80 p-3 text-background sm:p-4 md:p-5">
+                        <h3 className="line-clamp-2 text-[13px] leading-snug font-semibold transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5 sm:text-sm md:text-base">
                           {item.title}
                         </h3>
-                        <span className="mt-0.5 block text-xs text-background/85">
+                        <span className="mt-0.5 block truncate text-[11px] text-background/85 md:text-xs">
                           {item.meta}
                         </span>
                       </div>

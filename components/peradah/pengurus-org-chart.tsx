@@ -254,7 +254,19 @@ export function PengurusOrgChart({ people }: PengurusOrgChartProps = {}) {
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [drawerMemberId, setDrawerMemberId] = React.useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const [isMobileViewport, setIsMobileViewport] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState("")
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return
+    }
+    const mediaQuery = window.matchMedia("(max-width: 767px)")
+    const syncViewport = () => setIsMobileViewport(mediaQuery.matches)
+    syncViewport()
+    mediaQuery.addEventListener("change", syncViewport)
+    return () => mediaQuery.removeEventListener("change", syncViewport)
+  }, [])
   const [searchMenuOpen, setSearchMenuOpen] = React.useState(false)
   const [focusedId, setFocusedId] = React.useState<string | null>(null)
   const [camera, setCamera] = React.useState<CameraState>({
@@ -1015,58 +1027,81 @@ export function PengurusOrgChart({ people }: PengurusOrgChartProps = {}) {
         </Button>
       </div>
 
-      <Drawer side="right" open={drawerOpen} onOpenChange={setDrawerOpen}>
+      <Drawer
+        side={isMobileViewport ? "bottom" : "right"}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+      >
         <DrawerBackdrop className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
         <DrawerContent
           keepMounted
           initialFocus="content"
-          className="flex h-dvh w-full max-w-[440px] flex-col border-l border-border bg-background text-foreground shadow-2xl outline-none"
+          className={cn(
+            "flex w-full flex-col bg-background text-foreground shadow-2xl outline-none",
+            isMobileViewport
+              ? "max-h-[86dvh] overflow-hidden rounded-t-[26px] border-t border-border"
+              : "h-dvh max-w-[440px] border-l border-border"
+          )}
         >
           {activePerson ? (
             <>
               <div
                 className={cn(
-                  "relative flex shrink-0 items-end justify-between px-6 pt-6 pb-5",
+                  "relative flex shrink-0 flex-col px-6 pb-5",
+                  isMobileViewport ? "pt-3" : "pt-6",
                   activePerson.tint
                 )}
               >
-                <div className="flex items-end gap-4">
-                  <Avatar
+                {isMobileViewport && (
+                  <div
                     aria-hidden="true"
-                    className="grid size-16 shrink-0 place-items-center rounded-2xl border border-foreground/10 bg-background/95 font-serif text-2xl font-semibold text-foreground shadow-sm"
-                  >
-                    <AvatarFallback>{activePerson.initials}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col gap-1 pb-0.5">
-                    <span
-                      className={cn(
-                        "text-xs font-semibold tracking-[0.06em] uppercase",
-                        activePerson.tint === "tint-blush"
-                          ? "text-primary"
-                          : "text-white/90"
-                      )}
+                    className={cn(
+                      "mx-auto mb-3.5 h-1.5 w-11 shrink-0 rounded-full",
+                      activePerson.tint === "tint-blush"
+                        ? "bg-foreground/20"
+                        : "bg-white/40"
+                    )}
+                  />
+                )}
+                <div className="flex items-end justify-between gap-3">
+                  <div className="flex items-end gap-4">
+                    <Avatar
+                      aria-hidden="true"
+                      className="grid size-16 shrink-0 place-items-center rounded-2xl border border-foreground/10 bg-background/95 font-serif text-2xl font-semibold text-foreground shadow-sm"
                     >
-                      {activePerson.tierLabel}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-xs font-medium",
-                        activePerson.tint === "tint-blush"
-                          ? "text-foreground/75"
-                          : "text-white/80"
-                      )}
-                    >
-                      Masa Bakti {activePerson.period}
-                    </span>
+                      <AvatarFallback>{activePerson.initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col gap-1 pb-0.5">
+                      <span
+                        className={cn(
+                          "text-xs font-semibold tracking-[0.06em] uppercase",
+                          activePerson.tint === "tint-blush"
+                            ? "text-primary"
+                            : "text-white/90"
+                        )}
+                      >
+                        {activePerson.tierLabel}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-xs font-medium",
+                          activePerson.tint === "tint-blush"
+                            ? "text-foreground/75"
+                            : "text-white/80"
+                        )}
+                      >
+                        Masa Bakti {activePerson.period}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <DrawerClose
-                  aria-label="Tutup panel profil"
-                  className="grid size-9 cursor-pointer place-items-center rounded-full bg-background/92 text-foreground shadow-xs transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-background active:scale-[0.95] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <X aria-hidden="true" className="size-4" />
-                </DrawerClose>
+                  <DrawerClose
+                    aria-label="Tutup panel profil"
+                    className="grid size-9 cursor-pointer place-items-center rounded-full bg-background/92 text-foreground shadow-xs transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-background active:scale-[0.95] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </DrawerClose>
+                </div>
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 [overscroll-behavior:contain]">

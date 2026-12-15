@@ -418,13 +418,13 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
     <section
       ref={sectionRef}
       aria-label="Nilai Tagline BERAKSI"
-      className="relative z-20 -mt-12 w-full overflow-x-clip pt-20 pb-14 sm:pt-24 md:-mt-16 md:pt-28 md:pb-20 lg:-mt-28 lg:pt-24 lg:pb-24 xl:-mt-32 xl:pt-28"
+      className="relative z-20 -mt-6 w-full overflow-x-clip pt-8 pb-12 sm:-mt-10 sm:pt-12 sm:pb-14 md:-mt-16 md:pt-28 md:pb-20 lg:-mt-28 lg:pt-24 lg:pb-24 xl:-mt-32 xl:pt-28"
     >
-      {/* Full-bleed edge-emerging Balinese Penjors with scroll-linked rise, gate bow + breeze rustle */}
+      {/* Full-bleed edge-emerging Balinese Penjors on tablet & desktop */}
       <motion.div
         aria-hidden="true"
         style={reduced ? undefined : { y: penjorRiseY, opacity: penjorRiseOpacity }}
-        className="pointer-events-none absolute top-0 -left-2 z-10 w-[138px] select-none will-change-transform sm:w-[195px] md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
+        className="pointer-events-none absolute top-0 -left-2 z-10 hidden select-none will-change-transform md:block md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
       >
         <motion.div
           style={{
@@ -445,7 +445,7 @@ export function BeraksiPenjor({ items }: BeraksiPenjorProps) {
       <motion.div
         aria-hidden="true"
         style={reduced ? undefined : { y: penjorRiseY, opacity: penjorRiseOpacity }}
-        className="pointer-events-none absolute top-0 -right-2 z-10 w-[138px] -scale-x-100 select-none will-change-transform sm:w-[195px] md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
+        className="pointer-events-none absolute top-0 right-[-8px] z-10 hidden -scale-x-100 select-none will-change-transform md:block md:w-[240px] lg:w-[300px] xl:w-[365px] 2xl:w-[415px]"
       >
         <motion.div
           style={{
