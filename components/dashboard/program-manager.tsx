@@ -6,6 +6,7 @@ import { Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 import { ImagePickerField } from "@/components/dashboard/image-picker-field"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { CmsMediaMeta } from "@/lib/cms/types"
@@ -33,6 +34,7 @@ export function ProgramManager({
   onDivisionsChange,
   onMediaUploaded,
 }: ProgramManagerProps) {
+  const confirm = useConfirm()
   const [selectedId, setSelectedId] = React.useState(divisions[0]?.id ?? "")
   const activeDivision =
     divisions.find((d) => d.id === selectedId) ?? divisions[0]
@@ -195,7 +197,12 @@ export function ProgramManager({
   }
 
   const handleDeleteEntry = async (entry: ProgramEntry) => {
-    if (!window.confirm(`Hapus program "${entry.title}"?`)) return
+    const ok = await confirm({
+      title: "Hapus program kerja?",
+      description: `Program "${entry.title}" akan dihapus dari bidang ini.`,
+      confirmLabel: "Hapus Program",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/programs/${entry.id}`, {
       method: "DELETE",
     })

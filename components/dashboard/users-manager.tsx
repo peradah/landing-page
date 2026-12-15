@@ -6,6 +6,7 @@ import { Loader2, Trash2, UserPlus } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import type { CmsRole, CmsUserRecord } from "@/lib/cms/types"
 
@@ -20,6 +21,7 @@ export function UsersManager({
   items,
   onItemsChange,
 }: UsersManagerProps) {
+  const confirm = useConfirm()
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
@@ -83,7 +85,12 @@ export function UsersManager({
   }
 
   const handleDelete = async (user: CmsUserRecord) => {
-    if (!window.confirm(`Hapus akun ${user.email}?`)) return
+    const ok = await confirm({
+      title: "Hapus akun pengelola?",
+      description: `Akun ${user.email} tidak lagi dapat masuk ke dashboard CMS.`,
+      confirmLabel: "Hapus Akun",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/users/${user.id}`, { method: "DELETE" })
     const json = (await res.json()) as {
       items?: CmsUserRecord[]

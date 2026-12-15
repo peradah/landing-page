@@ -5,6 +5,7 @@ import { Check, Copy, Loader2, Trash2, Upload } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import type { CmsMediaMeta } from "@/lib/cms/types"
 
 interface MediaLibraryProps {
@@ -19,6 +20,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function MediaLibrary({ items, onItemsChange }: MediaLibraryProps) {
+  const confirm = useConfirm()
   const [uploading, setUploading] = React.useState(false)
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
   const [feedback, setFeedback] = React.useState<{
@@ -72,8 +74,12 @@ export function MediaLibrary({ items, onItemsChange }: MediaLibraryProps) {
   }
 
   const handleDelete = async (asset: CmsMediaMeta) => {
-    if (!window.confirm(`Hapus gambar "${asset.filename}" secara permanen?`))
-      return
+    const ok = await confirm({
+      title: "Hapus gambar dari pustaka?",
+      description: `"${asset.filename}" akan dihapus permanen. Tautan pada artikel atau galeri yang memakainya tidak lagi memuat gambar ini.`,
+      confirmLabel: "Hapus Permanen",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/media/${asset.id}`, { method: "DELETE" })
     if (res.ok) {
       onItemsChange(items.filter((i) => i.id !== asset.id))

@@ -6,6 +6,7 @@ import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { OrgPerson, OrgTier } from "@/lib/pengurus-tree-data"
@@ -63,6 +64,7 @@ export function PengurusManager({
   items,
   onItemsChange,
 }: PengurusManagerProps) {
+  const confirm = useConfirm()
   const [query, setQuery] = React.useState("")
   const [editing, setEditing] = React.useState(false)
   const [form, setForm] = React.useState<PersonForm>(EMPTY_PERSON)
@@ -164,8 +166,12 @@ export function PengurusManager({
   }
 
   const handleDelete = async (p: OrgPerson) => {
-    if (!window.confirm(`Hapus "${p.name}" (${p.role}) dari struktur pengurus?`))
-      return
+    const ok = await confirm({
+      title: "Hapus data pengurus?",
+      description: `"${p.name}" (${p.role}) akan dihapus dari struktur kepengurusan organisasi.`,
+      confirmLabel: "Hapus Pengurus",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/pengurus/${p.id}`, { method: "DELETE" })
     const json = (await res.json()) as { items?: OrgPerson[] }
     if (res.ok && json.items) {

@@ -7,6 +7,7 @@ import { ImagePickerField } from "@/components/dashboard/image-picker-field"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { CmsGalleryRecord, CmsMediaMeta } from "@/lib/cms/types"
@@ -50,6 +51,7 @@ export function GalleryManager({
   onItemsChange,
   onMediaUploaded,
 }: GalleryManagerProps) {
+  const confirm = useConfirm()
   const [editing, setEditing] = React.useState(false)
   const [form, setForm] = React.useState<GalleryForm>(EMPTY_FORM)
   const [saving, setSaving] = React.useState(false)
@@ -106,7 +108,12 @@ export function GalleryManager({
   }
 
   const handleDelete = async (item: CmsGalleryRecord) => {
-    if (!window.confirm(`Hapus foto "${item.title}" dari galeri?`)) return
+    const ok = await confirm({
+      title: "Hapus foto dari galeri?",
+      description: `Foto "${item.title}" akan dihapus dari halaman dokumentasi.`,
+      confirmLabel: "Hapus Foto",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/gallery/${item.id}`, { method: "DELETE" })
     const json = (await res.json()) as { items?: CmsGalleryRecord[] }
     if (res.ok && json.items) {

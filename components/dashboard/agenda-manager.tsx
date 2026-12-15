@@ -5,6 +5,7 @@ import { Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import type { CmsAgendaRecord } from "@/lib/cms/types"
 
@@ -32,6 +33,7 @@ const EMPTY_FORM: AgendaForm = {
 }
 
 export function AgendaManager({ items, onItemsChange }: AgendaManagerProps) {
+  const confirm = useConfirm()
   const [form, setForm] = React.useState<AgendaForm>(EMPTY_FORM)
   const [saving, setSaving] = React.useState(false)
   const [feedback, setFeedback] = React.useState<{
@@ -83,7 +85,12 @@ export function AgendaManager({ items, onItemsChange }: AgendaManagerProps) {
   }
 
   const handleDelete = async (item: CmsAgendaRecord) => {
-    if (!window.confirm(`Hapus agenda "${item.title}"?`)) return
+    const ok = await confirm({
+      title: "Hapus agenda kegiatan?",
+      description: `Agenda "${item.title}" akan dihapus dari jadwal kegiatan publik.`,
+      confirmLabel: "Hapus Agenda",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/agendas/${item.id}`, { method: "DELETE" })
     const json = (await res.json()) as { items?: CmsAgendaRecord[] }
     if (res.ok && json.items) {

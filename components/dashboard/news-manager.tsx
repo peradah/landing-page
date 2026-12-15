@@ -16,6 +16,7 @@ import { NewsRichEditor } from "@/components/dashboard/news-rich-editor"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -79,6 +80,7 @@ export function NewsManager({
   onItemsChange,
   onMediaUploaded,
 }: NewsManagerProps) {
+  const confirm = useConfirm()
   const [query, setQuery] = React.useState("")
   const [editing, setEditing] = React.useState(false)
   const [form, setForm] = React.useState<NewsFormState>(emptyNewsForm)
@@ -197,7 +199,12 @@ export function NewsManager({
   }
 
   const handleDelete = async (item: CmsNewsRecord) => {
-    if (!window.confirm(`Hapus berita "${item.title}" secara permanen?`)) return
+    const ok = await confirm({
+      title: "Hapus berita ini?",
+      description: `"${item.title}" akan dihapus permanen dari situs dan tidak dapat dipulihkan.`,
+      confirmLabel: "Hapus Berita",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/news/${item.id}`, { method: "DELETE" })
     const json = (await res.json()) as {
       items?: CmsNewsRecord[]

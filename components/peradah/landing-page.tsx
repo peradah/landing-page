@@ -151,6 +151,16 @@ export function PeradahLandingPage({
     0
   )
 
+  const hasNews = news.length > 0
+  const hasAgendas = agendas.length > 0
+  const hasGallery = gallery.length > 0
+  const hasAddress = Boolean(settings.contactAddress.trim())
+  const hasEmail = Boolean(settings.contactEmail.trim())
+  const hasPhone = Boolean(settings.contactPhoneLabel.trim())
+  const hasHours = Boolean(settings.contactHours.trim())
+  const hasAnyContactInfo = hasAddress || hasEmail || hasPhone || hasHours
+  const hasSocialLinks = settings.socialLinks.length > 0
+
   const nameInputRef = React.useRef<HTMLInputElement>(null)
   const heroRef = React.useRef<HTMLElement>(null)
   const heroBgRef = React.useRef<HTMLImageElement>(null)
@@ -451,7 +461,9 @@ export function PeradahLandingPage({
           </div>
         </section>
 
-        <BeraksiPenjor items={settings.beraksi} />
+        {settings.beraksi.length > 0 && (
+          <BeraksiPenjor items={settings.beraksi} />
+        )}
 
         {/* Profil — Aksara Bali heading + de-boxed parallax Pura Dawn */}
         <section id="profil" className="pt-20 md:pt-28">
@@ -650,198 +662,226 @@ export function PeradahLandingPage({
           </section>
         )}
 
-        {/* Berita & Agenda — Aksara Bali heading + de-boxed editorial rows & open timeline */}
-        <section id="berita" className="pt-24 md:pt-32">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <AksaraHeading
-                aksara="ᬯᬃᬢ · ᬅᬕᬾᬦ᭄ᬤ"
-                aksaraTitle="Warta · Agenda"
-              >
-                Kabar Terbaru &amp;{" "}
-                <em className="text-primary italic">Jadwal Aksi</em>
-              </AksaraHeading>
-              <Button
-                render={<Link href="/berita" />}
-                variant="outline"
-                className="h-10 rounded-full px-4 text-[13px]"
-              >
-                Semua Berita
-                <ArrowUpRight className="size-3.5" />
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-14">
-              {/* De-boxed hairline editorial news list */}
-              <div className="divide-y divide-border/80 border-t border-b border-border/80">
-                {news.slice(0, 3).map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/berita/${item.slug}`}
-                    className="group block px-2 py-5 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary/50 sm:px-3"
+        {/* Berita & Agenda — hidden when both empty; adapts cleanly when only one has content */}
+        {(hasNews || hasAgendas) && (
+          <section id="berita" className="pt-24 md:pt-32">
+            <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                {hasNews && hasAgendas ? (
+                  <AksaraHeading
+                    aksara="ᬯᬃᬢ · ᬅᬕᬾᬦ᭄ᬤ"
+                    aksaraTitle="Warta · Agenda"
                   >
-                    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[184px_minmax(0,1fr)]">
-                      <div className="h-36 overflow-hidden rounded-2xl bg-secondary">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                        />
-                      </div>
-                      <div className="flex min-w-0 flex-col gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          <span className="font-semibold text-primary">
-                            {item.category}
-                          </span>
-                          <span>·</span>
-                          <span>{item.date}</span>
-                          <span>·</span>
-                          <span>{item.readTime}</span>
+                    Kabar Terbaru &amp;{" "}
+                    <em className="text-primary italic">Jadwal Aksi</em>
+                  </AksaraHeading>
+                ) : hasNews ? (
+                  <AksaraHeading aksara="ᬯᬃᬢ" aksaraTitle="Warta">
+                    Kabar <em className="text-primary italic">Terbaru</em>
+                  </AksaraHeading>
+                ) : (
+                  <AksaraHeading aksara="ᬅᬕᬾᬦ᭄ᬤ" aksaraTitle="Agenda">
+                    Jadwal <em className="text-primary italic">Aksi</em>
+                  </AksaraHeading>
+                )}
+
+                {hasNews && (
+                  <Button
+                    render={<Link href="/berita" />}
+                    variant="outline"
+                    className="h-10 rounded-full px-4 text-[13px]"
+                  >
+                    Semua Berita
+                    <ArrowUpRight className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+
+              <div
+                className={cn(
+                  "grid grid-cols-1 items-start gap-12",
+                  hasNews && hasAgendas
+                    ? "lg:grid-cols-[1.2fr_0.8fr] lg:gap-14"
+                    : "max-w-[820px]"
+                )}
+              >
+                {hasNews && (
+                  <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                    {news.slice(0, 3).map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/berita/${item.slug}`}
+                        className="group block px-2 py-5 transition-colors duration-150 ease-(--ease-out) hover:bg-secondary/50 sm:px-3"
+                      >
+                        <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[184px_minmax(0,1fr)]">
+                          <div className="h-36 overflow-hidden rounded-2xl bg-secondary">
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                            />
+                          </div>
+                          <div className="flex min-w-0 flex-col gap-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              <span className="font-semibold text-primary">
+                                {item.category}
+                              </span>
+                              <span>·</span>
+                              <span>{item.date}</span>
+                              <span>·</span>
+                              <span>{item.readTime}</span>
+                            </div>
+                            <h3 className="line-clamp-2 text-[17.5px] leading-[24px] font-semibold tracking-tight text-foreground transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
+                              {item.title}
+                            </h3>
+                            <p className="line-clamp-2 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                              {item.excerpt}
+                            </p>
+                            <span className="inline-flex items-center gap-1 pt-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
+                              Baca selengkapnya
+                              <ArrowRight className="size-3.5 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5" />
+                            </span>
+                          </div>
                         </div>
-                        <h3 className="line-clamp-2 text-[17.5px] leading-[24px] font-semibold tracking-tight text-foreground transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                {hasAgendas && (
+                  <div className="flex flex-col gap-5">
+                    {hasNews && (
+                      <div className="flex flex-col gap-1">
+                        <span
+                          aria-hidden="true"
+                          className="font-balinese text-[15px] leading-none text-[#8d704a]/80 select-none"
+                        >
+                          ᬅᬕᬾᬦ᭄ᬤ
+                        </span>
+                        <h3 className="font-serif text-[28px] leading-tight font-medium text-foreground">
+                          Agenda Mendatang
+                        </h3>
+                      </div>
+                    )}
+
+                    <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                      {agendas.map((agenda) => (
+                        <div
+                          key={agenda.id}
+                          className="grid grid-cols-[54px_minmax(0,1fr)] items-start gap-4 py-4.5"
+                        >
+                          <div className="rounded-xl border border-[#ecd1d3] bg-linear-to-br from-[#fdf2f2] to-[#f7e2e4] px-1 py-2 text-center tabular-nums">
+                            <span className="block text-[18px] leading-tight font-semibold text-foreground">
+                              {agenda.day}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] font-semibold tracking-[0.06em] text-primary uppercase">
+                              {agenda.month}
+                            </span>
+                          </div>
+                          <div className="flex min-w-0 flex-col gap-1.5">
+                            <h4 className="text-[15px] leading-5 font-semibold text-foreground [overflow-wrap:anywhere]">
+                              {agenda.title}
+                            </h4>
+                            <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+                              {agenda.location}
+                            </p>
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                              <Badge
+                                variant="secondary"
+                                className="h-auto shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-accent-foreground"
+                              >
+                                {agenda.status}
+                              </Badge>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto cursor-pointer px-0 text-xs font-semibold text-foreground hover:bg-transparent hover:text-primary"
+                                onClick={() => handleAgendaRsvp(agenda.title)}
+                              >
+                                Daftar
+                                <ArrowRight data-icon="inline-end" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Dokumentasi — hidden when gallery is empty */}
+        {hasGallery && (
+          <section id="dokumentasi" className="pt-24 md:pt-32">
+            <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <AksaraHeading
+                  aksara="ᬕᬮᬾᬭᬶ · ᬓᭂᬩᭂᬃᬲᬫᬵᬦ᭄"
+                  aksaraTitle="Galeri · Kebersamaan"
+                >
+                  Jejak Langkah &amp;{" "}
+                  <em className="text-primary italic">Kebersamaan</em>
+                </AksaraHeading>
+
+                <Button
+                  render={<Link href="/dokumentasi" />}
+                  variant="outline"
+                  className="h-10 rounded-full px-4 text-[13px]"
+                >
+                  Buka Galeri
+                  <ArrowUpRight className="size-3.5" />
+                </Button>
+              </div>
+
+              <div
+                className="grid grid-cols-12 gap-4"
+                onMouseLeave={() => setHoveredGalleryId(null)}
+              >
+                {gallery.slice(0, 5).map((item) => {
+                  const isWide = item.wide
+                  const isDimmed =
+                    hoveredGalleryId !== null && hoveredGalleryId !== item.id
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/dokumentasi?foto=${item.id}`}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "mouse") {
+                          setHoveredGalleryId(item.id)
+                        }
+                      }}
+                      onClick={() => playSoftTap()}
+                      className={cn(
+                        "group relative col-span-12 overflow-hidden rounded-[22px] bg-secondary text-left transition-opacity duration-250 ease-(--ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        isWide
+                          ? "aspect-[16/10] md:col-span-6"
+                          : "aspect-[4/3] md:col-span-4",
+                        isDimmed && "opacity-75"
+                      )}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                      />
+                      <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-b from-transparent via-foreground/12 to-foreground/78 p-5 text-background">
+                        <h3 className="text-base leading-snug font-semibold transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5">
                           {item.title}
                         </h3>
-                        <p className="line-clamp-2 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                          {item.excerpt}
-                        </p>
-                        <span className="inline-flex items-center gap-1 pt-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
-                          Baca selengkapnya
-                          <ArrowRight className="size-3.5 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5" />
+                        <span className="mt-0.5 block text-xs text-background/85">
+                          {item.meta}
                         </span>
                       </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-
-              {/* De-boxed open editorial Agenda timeline */}
-              <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-1">
-                  <span
-                    aria-hidden="true"
-                    className="font-balinese text-[15px] leading-none text-[#8d704a]/80 select-none"
-                  >
-                    ᬅᬕᬾᬦ᭄ᬤ
-                  </span>
-                  <h3 className="font-serif text-[28px] leading-tight font-medium text-foreground">
-                    Agenda Mendatang
-                  </h3>
-                </div>
-
-                <div className="divide-y divide-border/80 border-t border-b border-border/80">
-                  {agendas.map((agenda) => (
-                    <div
-                      key={agenda.id}
-                      className="grid grid-cols-[54px_minmax(0,1fr)] items-start gap-4 py-4.5"
-                    >
-                      <div className="rounded-xl border border-[#ecd1d3] bg-linear-to-br from-[#fdf2f2] to-[#f7e2e4] px-1 py-2 text-center tabular-nums">
-                        <span className="block text-[18px] leading-tight font-semibold text-foreground">
-                          {agenda.day}
-                        </span>
-                        <span className="mt-0.5 block text-[10px] font-semibold tracking-[0.06em] text-primary uppercase">
-                          {agenda.month}
-                        </span>
-                      </div>
-                      <div className="flex min-w-0 flex-col gap-1.5">
-                        <h4 className="text-[15px] leading-5 font-semibold text-foreground [overflow-wrap:anywhere]">
-                          {agenda.title}
-                        </h4>
-                        <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
-                          {agenda.location}
-                        </p>
-                        <div className="mt-1 flex items-center justify-between gap-2">
-                          <Badge
-                            variant="secondary"
-                            className="h-auto shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-accent-foreground"
-                          >
-                            {agenda.status}
-                          </Badge>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="h-auto cursor-pointer px-0 text-xs font-semibold text-foreground hover:bg-transparent hover:text-primary"
-                            onClick={() => handleAgendaRsvp(agenda.title)}
-                          >
-                            Daftar
-                            <ArrowRight data-icon="inline-end" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    </Link>
+                  )
+                })}
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Dokumentasi — Aksara Bali heading + editorial gallery spotlight */}
-        <section id="dokumentasi" className="pt-24 md:pt-32">
-          <div className="mx-auto flex max-w-[1140px] flex-col gap-10 px-5 md:px-7">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <AksaraHeading
-                aksara="ᬕᬮᬾᬭᬶ · ᬓᭂᬩᭂᬃᬲᬫᬵᬦ᭄"
-                aksaraTitle="Galeri · Kebersamaan"
-              >
-                Jejak Langkah &amp;{" "}
-                <em className="text-primary italic">Kebersamaan</em>
-              </AksaraHeading>
-
-              <Button
-                render={<Link href="/dokumentasi" />}
-                variant="outline"
-                className="h-10 rounded-full px-4 text-[13px]"
-              >
-                Buka Galeri
-                <ArrowUpRight className="size-3.5" />
-              </Button>
-            </div>
-
-            <div
-              className="grid grid-cols-12 gap-4"
-              onMouseLeave={() => setHoveredGalleryId(null)}
-            >
-              {gallery.slice(0, 5).map((item) => {
-                const isWide = item.wide
-                const isDimmed =
-                  hoveredGalleryId !== null && hoveredGalleryId !== item.id
-                return (
-                  <Link
-                    key={item.id}
-                    href={`/dokumentasi?foto=${item.id}`}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse") {
-                        setHoveredGalleryId(item.id)
-                      }
-                    }}
-                    onClick={() => playSoftTap()}
-                    className={cn(
-                      "group relative col-span-12 overflow-hidden rounded-[22px] bg-secondary text-left transition-opacity duration-250 ease-(--ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      isWide
-                        ? "aspect-[16/10] md:col-span-6"
-                        : "aspect-[4/3] md:col-span-4",
-                      isDimmed && "opacity-75"
-                    )}
-                  >
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="size-full object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                    />
-                    <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-b from-transparent via-foreground/12 to-foreground/78 p-5 text-background">
-                      <h3 className="text-base leading-snug font-semibold transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5">
-                        {item.title}
-                      </h3>
-                      <span className="mt-0.5 block text-xs text-background/85">
-                        {item.meta}
-                      </span>
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Kontak — Aksara Bali heading + de-boxed click-to-copy ledger + folded social icon pills */}
         <section id="kontak" className="pt-24 md:pt-32">
@@ -857,137 +897,149 @@ export function PeradahLandingPage({
                 </AksaraHeading>
 
                 {/* De-boxed editorial contact ledger with tactile click-to-copy */}
-                <div className="divide-y divide-border/80 border-t border-b border-border/80">
-                  <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-4 py-4">
-                    <MapPin
-                      aria-hidden="true"
-                      className="mt-0.5 size-4 text-primary"
-                    />
-                    <div className="min-w-0">
-                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
-                        {settings.contactAddressTitle}
-                      </h3>
-                      <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                        {settings.contactAddress}
-                      </p>
+                {hasAnyContactInfo && (
+                  <div className="divide-y divide-border/80 border-t border-b border-border/80">
+                    {hasAddress && (
+                      <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-4 py-4">
+                        <MapPin
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 text-primary"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
+                            {settings.contactAddressTitle}
+                          </h3>
+                          <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                            {settings.contactAddress}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {hasEmail && (
+                      <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-4 py-4">
+                        <Mail
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 text-primary"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
+                            Surel Resmi
+                          </h3>
+                          <a
+                            href={`mailto:${settings.contactEmail}`}
+                            className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
+                          >
+                            {settings.contactEmail}
+                          </a>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyContact("email", settings.contactEmail)
+                          }
+                          aria-label="Salin alamat surel resmi"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
+                        >
+                          {copiedField === "email" ? (
+                            <>
+                              <Check className="size-3 text-primary" />
+                              <span className="text-primary">Tersalin</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="size-3" />
+                              <span>Salin</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {hasPhone && (
+                      <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-4 py-4">
+                        <Phone
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 text-primary"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
+                            Narahubung &amp; WhatsApp Sekretariat
+                          </h3>
+                          <a
+                            href={settings.contactPhoneHref}
+                            className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
+                          >
+                            {settings.contactPhoneLabel}
+                          </a>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyContact("phone", settings.contactPhoneLabel)
+                          }
+                          aria-label="Salin nomor WhatsApp sekretariat"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
+                        >
+                          {copiedField === "phone" ? (
+                            <>
+                              <Check className="size-3 text-primary" />
+                              <span className="text-primary">Tersalin</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="size-3" />
+                              <span>Salin</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {hasHours && (
+                      <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-4 py-4">
+                        <Clock
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 text-primary"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
+                            Jam Layanan Sekretariat
+                          </h3>
+                          <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                            {settings.contactHours}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Folded social media pills — hidden when no social links configured */}
+                {hasSocialLinks && (
+                  <div id="sosial" className="flex flex-col gap-3 pt-1">
+                    <span className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
+                      Ikuti Gerak Peradah Mamuju
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {settings.socialLinks.map((item) => (
+                        <a
+                          key={item.id}
+                          href={item.href}
+                          target={item.external ? "_blank" : undefined}
+                          rel={item.external ? "noopener noreferrer" : undefined}
+                          onClick={() => playSoftTap()}
+                          title={`${item.name} · ${item.handle}`}
+                          className="group inline-flex items-center gap-2 rounded-full border border-border/85 bg-background px-3.5 py-2 text-[13px] font-medium text-foreground transition-[border-color,background-color,color] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary/80 hover:text-primary active:scale-[0.97]"
+                        >
+                          <SocialIcon id={item.id} />
+                          <span>{item.name}</span>
+                          <ArrowUpRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+                        </a>
+                      ))}
                     </div>
                   </div>
-
-                  <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-4 py-4">
-                    <Mail
-                      aria-hidden="true"
-                      className="mt-0.5 size-4 text-primary"
-                    />
-                    <div className="min-w-0">
-                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
-                        Surel Resmi
-                      </h3>
-                      <a
-                        href={`mailto:${settings.contactEmail}`}
-                        className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
-                      >
-                        {settings.contactEmail}
-                      </a>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopyContact("email", settings.contactEmail)
-                      }
-                      aria-label="Salin alamat surel resmi"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
-                    >
-                      {copiedField === "email" ? (
-                        <>
-                          <Check className="size-3 text-primary" />
-                          <span className="text-primary">Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="size-3" />
-                          <span>Salin</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-4 py-4">
-                    <Phone
-                      aria-hidden="true"
-                      className="mt-0.5 size-4 text-primary"
-                    />
-                    <div className="min-w-0">
-                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
-                        Narahubung &amp; WhatsApp Sekretariat
-                      </h3>
-                      <a
-                        href={settings.contactPhoneHref}
-                        className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
-                      >
-                        {settings.contactPhoneLabel}
-                      </a>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopyContact("phone", settings.contactPhoneLabel)
-                      }
-                      aria-label="Salin nomor WhatsApp sekretariat"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-150 ease-(--ease-out) hover:border-primary/40 hover:text-primary active:scale-[0.96]"
-                    >
-                      {copiedField === "phone" ? (
-                        <>
-                          <Check className="size-3 text-primary" />
-                          <span className="text-primary">Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="size-3" />
-                          <span>Salin</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-4 py-4">
-                    <Clock
-                      aria-hidden="true"
-                      className="mt-0.5 size-4 text-primary"
-                    />
-                    <div className="min-w-0">
-                      <h3 className="text-[12.5px] font-semibold tracking-[0.02em] text-foreground">
-                        Jam Layanan Sekretariat
-                      </h3>
-                      <p className="mt-1 text-[14px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                        {settings.contactHours}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Folded social media pills (replaces the standalone 5-card #sosial section) */}
-                <div id="sosial" className="flex flex-col gap-3 pt-1">
-                  <span className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
-                    Ikuti Gerak Peradah Mamuju
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {settings.socialLinks.map((item) => (
-                      <a
-                        key={item.id}
-                        href={item.href}
-                        target={item.external ? "_blank" : undefined}
-                        rel={item.external ? "noopener noreferrer" : undefined}
-                        onClick={() => playSoftTap()}
-                        title={`${item.name} · ${item.handle}`}
-                        className="group inline-flex items-center gap-2 rounded-full border border-border/85 bg-background px-3.5 py-2 text-[13px] font-medium text-foreground transition-[border-color,background-color,color] duration-150 ease-(--ease-out) hover:border-primary/40 hover:bg-secondary/80 hover:text-primary active:scale-[0.97]"
-                      >
-                        <SocialIcon id={item.id} />
-                        <span>{item.name}</span>
-                        <ArrowUpRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Clean, calm secretariat message form */}

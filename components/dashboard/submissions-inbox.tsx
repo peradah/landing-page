@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm-dialog"
 import type { CmsSubmissionRecord } from "@/lib/cms/types"
 
 interface SubmissionsInboxProps {
@@ -16,6 +17,8 @@ export function SubmissionsInbox({
   items,
   onItemsChange,
 }: SubmissionsInboxProps) {
+  const confirm = useConfirm()
+
   const handleStatusChange = async (
     id: string,
     status: CmsSubmissionRecord["status"]
@@ -32,7 +35,13 @@ export function SubmissionsInbox({
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Hapus pesan ini dari kotak masuk?")) return
+    const ok = await confirm({
+      title: "Hapus pesan masuk?",
+      description:
+        "Pesan ini akan dihapus permanen dari kotak masuk sekretariat.",
+      confirmLabel: "Hapus Pesan",
+    })
+    if (!ok) return
     const res = await fetch(`/api/cms/submissions/${id}`, { method: "DELETE" })
     const json = (await res.json()) as { items?: CmsSubmissionRecord[] }
     if (res.ok && json.items) {

@@ -31,6 +31,7 @@ import { SubmissionsInbox } from "@/components/dashboard/submissions-inbox"
 import { UsersManager } from "@/components/dashboard/users-manager"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog"
 import {
   Sheet,
   SheetContent,
@@ -301,7 +302,8 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
   )
 
   return (
-    <div className="flex min-h-dvh bg-secondary/45 text-foreground">
+    <ConfirmDialogProvider>
+      <div className="flex min-h-dvh bg-secondary/45 text-foreground">
       <aside className="hidden w-64 shrink-0 border-r border-border bg-background lg:block">
         <div className="sticky top-0 h-dvh">{renderSidebarNav()}</div>
       </aside>
@@ -534,5 +536,6 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
         </main>
       </div>
     </div>
+    </ConfirmDialogProvider>
   )
 }
