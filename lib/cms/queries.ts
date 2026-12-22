@@ -70,18 +70,44 @@ export async function getAllNews(options?: {
   includeDrafts?: boolean
 }): Promise<CmsNewsRecord[]> {
   await ensureDatabaseReady()
-  const rows = options?.includeDrafts
-    ? await db
-        .select()
-        .from(news)
-        .orderBy(asc(news.sortOrder), desc(news.createdAt))
-    : await db
-        .select()
-        .from(news)
-        .where(eq(news.published, true))
-        .orderBy(asc(news.sortOrder), desc(news.createdAt))
+  const [rows, engagementRows, commentRows] = await Promise.all([
+    options?.includeDrafts
+      ? db
+          .select()
+          .from(news)
+          .orderBy(asc(news.sortOrder), desc(news.createdAt))
+      : db
+          .select()
+          .from(news)
+          .where(eq(news.published, true))
+          .orderBy(asc(news.sortOrder), desc(news.createdAt)),
+    db
+      .select({
+        newsSlug: newsEngagement.newsSlug,
+        likes: newsEngagement.likes,
+      })
+      .from(newsEngagement),
+    db.select({ newsSlug: newsComments.newsSlug }).from(newsComments),
+  ])
 
-  return rows.map(mapNewsRow)
+  const likesBySlug = new Map<string, number>()
+  for (const row of engagementRows) {
+    if (row.likes > 0) likesBySlug.set(row.newsSlug, row.likes)
+  }
+
+  const commentsBySlug = new Map<string, number>()
+  for (const row of commentRows) {
+    commentsBySlug.set(
+      row.newsSlug,
+      (commentsBySlug.get(row.newsSlug) ?? 0) + 1
+    )
+  }
+
+  return rows.map((row) => ({
+    ...mapNewsRow(row),
+    likesCount: likesBySlug.get(row.slug) ?? 0,
+    commentsCount: commentsBySlug.get(row.slug) ?? 0,
+  }))
 }
 
 export async function getNewsArticleBySlug(
@@ -114,10 +140,32 @@ export async function getNewsCommentsBySlug(
   return rows.map((row) => ({
     id: row.id,
     newsSlug: row.newsSlug,
+    parentId: row.parentId ?? null,
     authorName: row.authorName,
     authorOrigin: row.authorOrigin ?? undefined,
     content: row.content,
     createdAt: row.createdAt.toISOString(),
+  }))
+}
+
+export async function getAllNewsComments(): Promise<NewsCommentRecord[]> {
+  await ensureDatabaseReady()
+  const [rows, articles] = await Promise.all([
+    db.select().from(newsComments).orderBy(desc(newsComments.createdAt)),
+    db.select({ slug: news.slug, title: news.title }).from(news),
+  ])
+
+  const titleBySlug = new Map(articles.map((a) => [a.slug, a.title]))
+
+  return rows.map((row) => ({
+    id: row.id,
+    newsSlug: row.newsSlug,
+    parentId: row.parentId ?? null,
+    authorName: row.authorName,
+    authorOrigin: row.authorOrigin ?? undefined,
+    content: row.content,
+    createdAt: row.createdAt.toISOString(),
+    articleTitle: titleBySlug.get(row.newsSlug) ?? row.newsSlug,
   }))
 }
 
@@ -384,6 +432,7 @@ export async function getDashboardBootstrapData(options?: {
     settings,
     media,
     allSubmissions,
+    allComments,
     users,
   ] = await Promise.all([
     getAllNews({ includeDrafts: true }),
@@ -395,6 +444,7 @@ export async function getDashboardBootstrapData(options?: {
     getSiteSettings(),
     getMediaLibrary(),
     getSubmissions(),
+    getAllNewsComments(),
     options?.includeUsers ? getCmsUsers() : Promise.resolve([]),
   ])
 
@@ -409,6 +459,7 @@ export async function getDashboardBootstrapData(options?: {
     settings,
     media,
     submissions: allSubmissions,
+    comments: allComments,
     users,
   }
 }

@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Network,
   Settings,
   ShieldCheck,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react"
 
 import { AgendaManager } from "@/components/dashboard/agenda-manager"
+import { CommentsManager } from "@/components/dashboard/comments-manager"
 import { GalleryManager } from "@/components/dashboard/gallery-manager"
 import { MediaLibrary } from "@/components/dashboard/media-library"
 import { NewsManager } from "@/components/dashboard/news-manager"
@@ -58,6 +60,7 @@ type SectionId =
   | "units"
   | "media"
   | "settings"
+  | "comments"
   | "submissions"
   | "users"
 
@@ -87,6 +90,7 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
   const [localUnits, setLocalUnits] = React.useState(initialData.localUnits)
   const [settings, setSettings] = React.useState(initialData.settings)
   const [media, setMedia] = React.useState(initialData.media)
+  const [comments, setComments] = React.useState(initialData.comments)
   const [submissions, setSubmissions] = React.useState(initialData.submissions)
   const [users, setUsers] = React.useState(initialData.users)
 
@@ -153,6 +157,12 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
     },
     { id: "settings", label: "Konten Situs", icon: Settings },
     {
+      id: "comments",
+      label: "Komentar",
+      icon: MessageSquare,
+      badge: comments.length > 0 ? comments.length : undefined,
+    },
+    {
       id: "submissions",
       label: "Pesan & Kader",
       icon: Inbox,
@@ -212,6 +222,11 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
       title: "Konten & Pengaturan Situs",
       subtitle:
         "Ubah teks Hero, profil organisasi, nilai BERAKSI, kontak sekretariat, dan tautan media sosial.",
+    },
+    comments: {
+      title: "Moderasi Komentar Berita",
+      subtitle:
+        "Pantau dan hapus komentar atau balasan pembaca pada artikel berita.",
     },
     submissions: {
       title: "Kotak Masuk Pesan & Kader",
@@ -547,6 +562,10 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
               onSettingsChange={setSettings}
               onMediaUploaded={handleMediaUploaded}
             />
+          )}
+
+          {section === "comments" && (
+            <CommentsManager items={comments} onItemsChange={setComments} />
           )}
 
           {section === "submissions" && (

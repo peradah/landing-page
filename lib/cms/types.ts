@@ -126,10 +126,12 @@ export interface CmsSubmissionRecord {
 export interface NewsCommentRecord {
   id: string
   newsSlug: string
+  parentId?: string | null
   authorName: string
   authorOrigin?: string
   content: string
   createdAt: string
+  articleTitle?: string
 }
 
 export interface CmsUserRecord {
@@ -151,6 +153,7 @@ export interface DashboardBootstrapPayload {
   settings: SiteContentSettings
   media: CmsMediaMeta[]
   submissions: CmsSubmissionRecord[]
+  comments: NewsCommentRecord[]
   users: CmsUserRecord[]
 }
 

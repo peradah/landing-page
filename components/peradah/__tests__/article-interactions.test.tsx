@@ -4,9 +4,20 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ArticleComments } from "@/components/peradah/article-comments"
 import { ArticleEngagementBar } from "@/components/peradah/article-engagement-bar"
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from "@/lib/profanity"
 
 beforeEach(() => {
   window.localStorage.clear()
+})
+
+describe("profanity filter", () => {
+  test("detects Indonesian and English profanity including leetspeak and spacing", () => {
+    expect(containsProfanity("dasar anjing lu")).toBe(true)
+    expect(containsProfanity("b4ngsat banget")).toBe(true)
+    expect(containsProfanity("f u c k this")).toBe(true)
+    expect(containsProfanity("Sangat menginspirasi untuk pemuda Hindu Mamuju")).toBe(false)
+    expect(containsProfanity("Kepala Kanwil BPN Provinsi Sulawesi Barat")).toBe(false)
+  })
 })
 
 describe("ArticleEngagementBar", () => {
@@ -61,53 +72,89 @@ describe("ArticleEngagementBar", () => {
 })
 
 describe("ArticleComments", () => {
-  test("validates input, posts a new comment, and prepends it to the list", async () => {
+  test("blocks profanity, remembers commenter name once, supports replies, and allows admin deletion", async () => {
     const user = userEvent.setup()
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          ok: true,
-          comment: {
-            id: "cmt-123",
-            newsSlug: "rakerda-beraksi",
-            authorName: "Ni Luh Sari",
-            authorOrigin: "Kec. Mamuju",
-            content: "Sangat menginspirasi untuk pemuda Hindu Mamuju!",
-            createdAt: "2026-12-22T14:00:00.000Z",
-          },
-        }),
-        {
-          status: 201,
-          headers: { "Content-Type": "application/json" },
-        }
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            comment: {
+              id: "cmt-123",
+              newsSlug: "rakerda-beraksi",
+              parentId: null,
+              authorName: "Ni Luh Sari",
+              content: "Sangat menginspirasi untuk pemuda Hindu Mamuju!",
+              createdAt: "2026-12-22T14:00:00.000Z",
+            },
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
       )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            comment: {
+              id: "cmt-124",
+              newsSlug: "rakerda-beraksi",
+              parentId: "cmt-123",
+              authorName: "Ni Luh Sari",
+              content: "Terima kasih dukungannya!",
+              createdAt: "2026-12-22T14:05:00.000Z",
+            },
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true, comments: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+
+    render(
+      <ArticleComments
+        slug="rakerda-beraksi"
+        initialComments={[]}
+        canModerate
+      />
     )
 
-    render(<ArticleComments slug="rakerda-beraksi" initialComments={[]} />)
+    // Profanity blocked before hitting API
+    await user.type(screen.getByLabelText("Nama"), "Ni Luh Sari")
+    await user.type(screen.getByLabelText("Tulis Komentar"), "dasar anjing")
+    await user.click(screen.getByRole("button", { name: /Kirim Komentar/i }))
+    expect(await screen.findByText(PROFANITY_ERROR_MESSAGE)).toBeTruthy()
+    expect(fetchSpy).not.toHaveBeenCalled()
 
-    expect(screen.getByText(/0 komentar/i)).toBeTruthy()
-
-    await user.type(screen.getByLabelText("Nama Lengkap"), "Ni Luh Sari")
-    await user.type(
-      screen.getByLabelText("Asal / Kecamatan (Opsional)"),
-      "Kec. Mamuju"
-    )
-    await user.type(
-      screen.getByLabelText("Tulis Komentar"),
-      "Sangat menginspirasi untuk pemuda Hindu Mamuju!"
-    )
+    // Valid comment succeeds and remembers name
+    const textarea = screen.getByLabelText("Tulis Komentar")
+    await user.clear(textarea)
+    await user.type(textarea, "Sangat menginspirasi untuk pemuda Hindu Mamuju!")
     await user.click(screen.getByRole("button", { name: /Kirim Komentar/i }))
 
     expect(await screen.findByText("Komentar Terkirim")).toBeTruthy()
-    expect(screen.getByText("Ni Luh Sari")).toBeTruthy()
-    expect(
-      screen.getByText("Sangat menginspirasi untuk pemuda Hindu Mamuju!")
-    ).toBeTruthy()
+    expect(screen.getByText(/Berkomentar sebagai/i)).toBeTruthy()
     expect(screen.getByText(/1 komentar/i)).toBeTruthy()
-    expect(fetchSpy).toHaveBeenCalledWith(
-      "/api/news/rakerda-beraksi/comments",
-      expect.objectContaining({ method: "POST" })
+
+    // Reply without re-entering name
+    await user.click(screen.getByRole("button", { name: "Balas" }))
+    await user.type(
+      screen.getByLabelText("Tulis balasan"),
+      "Terima kasih dukungannya!"
     )
+    await user.click(screen.getByRole("button", { name: "Kirim Balasan" }))
+    expect(await screen.findByText("Terima kasih dukungannya!")).toBeTruthy()
+    expect(screen.getByText(/2 komentar/i)).toBeTruthy()
+
+    // Admin can delete top-level comment
+    await user.click(
+      screen.getByRole("button", { name: /Hapus komentar dari Ni Luh Sari/i })
+    )
+    expect(await screen.findByText(/0 komentar/i)).toBeTruthy()
 
     fetchSpy.mockRestore()
   })

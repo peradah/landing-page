@@ -24,6 +24,7 @@ import {
 import { AksaraHeading } from "@/components/peradah/aksara-heading"
 import { BeraksiPenjor } from "@/components/peradah/beraksi-penjor"
 import { JejaringSection } from "@/components/peradah/jejaring-section"
+import { NewsCardStats } from "@/components/peradah/news-card-stats"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -813,10 +814,16 @@ export function PeradahLandingPage({
                             <p className="line-clamp-2 text-[13.5px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
                               {item.excerpt}
                             </p>
-                            <span className="inline-flex items-center gap-1 pt-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
-                              Baca selengkapnya
-                              <ArrowRight className="size-3.5 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5" />
-                            </span>
+                            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                              <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
+                                Baca selengkapnya
+                                <ArrowRight className="size-3.5 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5" />
+                              </span>
+                              <NewsCardStats
+                                likesCount={item.likesCount}
+                                commentsCount={item.commentsCount}
+                              />
+                            </div>
                           </div>
                         </div>
                       </Link>

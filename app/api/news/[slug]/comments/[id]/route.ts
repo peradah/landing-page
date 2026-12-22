@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, or } from "drizzle-orm"
 import { NextResponse } from "next/server"
 
 import { requireCmsApiAccess } from "@/lib/auth-guard"
@@ -16,7 +16,12 @@ export async function DELETE(
   const { slug, id } = await context.params
   await db
     .delete(newsComments)
-    .where(and(eq(newsComments.id, id), eq(newsComments.newsSlug, slug)))
+    .where(
+      and(
+        eq(newsComments.newsSlug, slug),
+        or(eq(newsComments.id, id), eq(newsComments.parentId, id))
+      )
+    )
 
   const comments = await getNewsCommentsBySlug(slug)
   return NextResponse.json({ ok: true, comments })

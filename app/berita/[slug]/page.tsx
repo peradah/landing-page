@@ -12,9 +12,11 @@ import {
 import { ArticleComments } from "@/components/peradah/article-comments"
 import { ArticleEngagementBar } from "@/components/peradah/article-engagement-bar"
 import { ArticleReadingProgress } from "@/components/peradah/article-reading-progress"
+import { NewsCardStats } from "@/components/peradah/news-card-stats"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Separator } from "@/components/ui/separator"
+import { getServerSession, isCmsAuthorizedRole } from "@/lib/auth-guard"
 import {
   getAllNews,
   getNewsArticleBySlug,
@@ -90,16 +92,21 @@ export async function generateMetadata({
 
 export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   const { slug } = await params
-  const [article, allNews, comments, likes] = await Promise.all([
+  const [article, allNews, comments, likes, session] = await Promise.all([
     getNewsArticleBySlug(slug),
     getAllNews(),
     getNewsCommentsBySlug(slug),
     getNewsLikesBySlug(slug),
+    getServerSession(),
   ])
 
   if (!article) {
     notFound()
   }
+
+  const canModerate = Boolean(
+    session && isCmsAuthorizedRole(session.user.role)
+  )
 
   const siteUrl = getSiteUrl()
   const articleUrl = resolveAbsoluteUrl(`/berita/${article.slug}`, siteUrl)
@@ -286,7 +293,11 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
               className="mt-12"
             />
 
-            <ArticleComments slug={article.slug} initialComments={comments} />
+            <ArticleComments
+              slug={article.slug}
+              initialComments={comments}
+              canModerate={canModerate}
+            />
           </div>
         </article>
 
@@ -334,9 +345,15 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
                       </h3>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between px-5 pb-5 text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
-                    <span>{item.readTime}</span>
-                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <div className="flex items-center justify-between gap-3 px-5 pb-5 text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
+                    <div className="flex items-center gap-3">
+                      <span>{item.readTime}</span>
+                      <NewsCardStats
+                        likesCount={item.likesCount}
+                        commentsCount={item.commentsCount}
+                      />
+                    </div>
+                    <ArrowRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </Link>
               ))}

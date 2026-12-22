@@ -7,6 +7,7 @@ import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input, InputClear, InputGroup } from "@ui-sdk/react/input"
 import { ArrowRight, Calendar, MapPin, Search, X } from "lucide-react"
 
+import { NewsCardStats } from "@/components/peradah/news-card-stats"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import {
@@ -209,9 +210,15 @@ export function BeritaListPage({
                       </p>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
-                      Baca artikel
-                      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-foreground transition-colors group-hover:text-primary">
+                        Baca artikel
+                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                      <NewsCardStats
+                        likesCount={featured.likesCount}
+                        commentsCount={featured.commentsCount}
+                      />
                     </div>
                   </div>
                 </Link>
@@ -249,9 +256,15 @@ export function BeritaListPage({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between px-5 pt-2 pb-5 text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
-                        <span>{item.readTime}</span>
-                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                      <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-5 text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
+                        <div className="flex items-center gap-3">
+                          <span>{item.readTime}</span>
+                          <NewsCardStats
+                            likesCount={item.likesCount}
+                            commentsCount={item.commentsCount}
+                          />
+                        </div>
+                        <ArrowRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                       </div>
                     </Link>
                   ))}

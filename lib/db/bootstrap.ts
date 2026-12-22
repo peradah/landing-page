@@ -195,6 +195,7 @@ const DDL_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS news_comments (
     id TEXT PRIMARY KEY NOT NULL,
     news_slug TEXT NOT NULL,
+    parent_id TEXT,
     author_name TEXT NOT NULL,
     author_origin TEXT,
     content TEXT NOT NULL,
@@ -211,7 +212,7 @@ const DDL_STATEMENTS = [
 const SEED_MARKER_KEY = "__cms_seeded_v1"
 const LOCAL_UNITS_SEED_MARKER_KEY = "__cms_local_units_seeded_v2"
 const CONTACT_SOCIAL_SEED_MARKER_KEY = "__cms_contact_social_updated_v3"
-const BOOTSTRAP_VERSION = 5
+const BOOTSTRAP_VERSION = 6
 
 const globalForBootstrap = globalThis as unknown as {
   __peradahBootstrapPromise?: Promise<void>
@@ -221,6 +222,17 @@ const globalForBootstrap = globalThis as unknown as {
 async function runBootstrap() {
   for (const sql of DDL_STATEMENTS) {
     await libsqlClient.execute(sql)
+  }
+
+  // Ensure parent_id column exists on pre-existing news_comments tables
+  const commentCols = await libsqlClient.execute(
+    "PRAGMA table_info(news_comments)"
+  )
+  const hasParentId = commentCols.rows.some((row) => row.name === "parent_id")
+  if (!hasParentId) {
+    await libsqlClient.execute(
+      "ALTER TABLE news_comments ADD COLUMN parent_id TEXT"
+    )
   }
 
   const existingMarker = await db

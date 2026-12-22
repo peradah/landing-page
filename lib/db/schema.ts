@@ -208,6 +208,7 @@ export const localUnits = sqliteTable("local_units", {
 export const newsComments = sqliteTable("news_comments", {
   id: text("id").primaryKey(),
   newsSlug: text("news_slug").notNull(),
+  parentId: text("parent_id"),
   authorName: text("author_name").notNull(),
   authorOrigin: text("author_origin"),
   content: text("content").notNull(),

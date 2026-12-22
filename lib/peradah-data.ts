@@ -51,6 +51,8 @@ export interface NewsItem {
   excerpt: string
   quote?: string
   body: string[]
+  likesCount?: number
+  commentsCount?: number
 }
 
 export interface AgendaItem {

@@ -1,4 +1,5 @@
 import crypto from "node:crypto"
+import { and, eq } from "drizzle-orm"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -9,6 +10,7 @@ import {
 import { db } from "@/lib/db"
 import { ensureDatabaseReady } from "@/lib/db/bootstrap"
 import { newsComments } from "@/lib/db/schema"
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from "@/lib/profanity"
 
 const createCommentSchema = z.object({
   authorName: z
@@ -16,17 +18,12 @@ const createCommentSchema = z.object({
     .trim()
     .min(2, "Nama minimal 2 karakter.")
     .max(80, "Nama maksimal 80 karakter."),
-  authorOrigin: z
-    .string()
-    .trim()
-    .max(80, "Asal / kecamatan maksimal 80 karakter.")
-    .optional()
-    .default(""),
   content: z
     .string()
     .trim()
-    .min(3, "Komentar minimal 3 karakter.")
+    .min(2, "Komentar minimal 2 karakter.")
     .max(1000, "Komentar maksimal 1.000 karakter."),
+  parentId: z.string().trim().max(80).nullable().optional(),
   website: z.string().optional().default(""),
 })
 
@@ -78,15 +75,45 @@ export async function POST(
     return NextResponse.json({ ok: true, comments }, { status: 201 })
   }
 
+  if (
+    containsProfanity(parsed.data.authorName) ||
+    containsProfanity(parsed.data.content)
+  ) {
+    return NextResponse.json(
+      { error: PROFANITY_ERROR_MESSAGE },
+      { status: 400 }
+    )
+  }
+
+  let resolvedParentId: string | null = null
+  const requestedParentId = parsed.data.parentId?.trim() || null
+  if (requestedParentId) {
+    const parentRows = await db
+      .select({ id: newsComments.id, parentId: newsComments.parentId })
+      .from(newsComments)
+      .where(
+        and(
+          eq(newsComments.id, requestedParentId),
+          eq(newsComments.newsSlug, slug)
+        )
+      )
+      .limit(1)
+
+    if (parentRows[0]) {
+      // Keep YouTube-style 1-level nesting (replying to a reply attaches to top-level parent)
+      resolvedParentId = parentRows[0].parentId ?? parentRows[0].id
+    }
+  }
+
   const now = new Date()
   const id = `cmt-${crypto.randomUUID().slice(0, 10)}`
-  const origin = parsed.data.authorOrigin.trim() || null
 
   await db.insert(newsComments).values({
     id,
     newsSlug: slug,
+    parentId: resolvedParentId,
     authorName: parsed.data.authorName,
-    authorOrigin: origin,
+    authorOrigin: null,
     content: parsed.data.content,
     createdAt: now,
   })
@@ -94,8 +121,8 @@ export async function POST(
   const comment = {
     id,
     newsSlug: slug,
+    parentId: resolvedParentId,
     authorName: parsed.data.authorName,
-    authorOrigin: origin ?? undefined,
     content: parsed.data.content,
     createdAt: now.toISOString(),
   }
