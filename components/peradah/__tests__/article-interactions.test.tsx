@@ -1,12 +1,16 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ArticleComments } from "@/components/peradah/article-comments"
-import { ArticleShareBar } from "@/components/peradah/article-share-bar"
+import { ArticleEngagementBar } from "@/components/peradah/article-engagement-bar"
 
-describe("ArticleShareBar", () => {
-  test("renders share links and copies article URL", async () => {
+beforeEach(() => {
+  window.localStorage.clear()
+})
+
+describe("ArticleEngagementBar", () => {
+  test("toggles likes and shares with a single clean share button", async () => {
     const user = userEvent.setup()
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", {
@@ -14,30 +18,45 @@ describe("ArticleShareBar", () => {
       configurable: true,
     })
 
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true, likes: 5 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    )
+
     const url = "https://peradahmamuju.org/berita/rakerda-beraksi"
     const title = "DPK Peradah Mamuju Gelar Rakerda"
 
-    render(<ArticleShareBar title={title} url={url} />)
-
-    const waLink = screen.getByRole("link", { name: /Bagikan ke WhatsApp/i })
-    expect(waLink.getAttribute("href")).toContain("https://wa.me/?text=")
-    expect(decodeURIComponent(waLink.getAttribute("href") ?? "")).toContain(url)
-
-    const fbLink = screen.getByRole("link", { name: /Bagikan ke Facebook/i })
-    expect(fbLink.getAttribute("href")).toContain(
-      "https://www.facebook.com/sharer/sharer.php?u="
+    render(
+      <ArticleEngagementBar
+        slug="rakerda-beraksi"
+        title={title}
+        url={url}
+        author="Humas DPK Peradah Mamuju"
+        initialLikes={4}
+        initialCommentCount={2}
+        variant="bottom"
+      />
     )
 
-    const xLink = screen.getByRole("link", { name: /Bagikan ke X/i })
-    expect(xLink.getAttribute("href")).toContain(
-      "https://twitter.com/intent/tweet?"
+    const likeBtn = screen.getByRole("button", { name: /Suka artikel ini/i })
+    expect(likeBtn.textContent).toContain("4")
+
+    await user.click(likeBtn)
+    expect(likeBtn.getAttribute("aria-pressed")).toBe("true")
+    expect(likeBtn.textContent).toContain("5")
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/news/rakerda-beraksi/like",
+      expect.objectContaining({ method: "POST" })
     )
 
-    await user.click(
-      screen.getByRole("button", { name: /Salin tautan berita/i })
-    )
+    const shareBtn = screen.getByRole("button", { name: /Bagikan artikel ini/i })
+    await user.click(shareBtn)
     expect(writeText).toHaveBeenCalledWith(url)
-    expect(await screen.findByText("Tersalin")).toBeTruthy()
+    expect(await screen.findByText("Tautan tersalin")).toBeTruthy()
+
+    fetchSpy.mockRestore()
   })
 })
 

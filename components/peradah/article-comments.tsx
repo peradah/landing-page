@@ -95,7 +95,15 @@ export function ArticleComments({
       }
 
       if (data?.comment) {
-        setComments((prev) => [data.comment!, ...prev])
+        setComments((prev) => {
+          const next = [data.comment!, ...prev]
+          window.dispatchEvent(
+            new CustomEvent(`peradah:article-comment:${slug}`, {
+              detail: { count: next.length },
+            })
+          )
+          return next
+        })
       }
       playSuccessChord()
       setAuthorName("")

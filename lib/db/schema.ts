@@ -213,3 +213,9 @@ export const newsComments = sqliteTable("news_comments", {
   content: text("content").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 })
+
+export const newsEngagement = sqliteTable("news_engagement", {
+  newsSlug: text("news_slug").primaryKey(),
+  likes: integer("likes").notNull().default(0),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+})

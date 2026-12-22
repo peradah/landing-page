@@ -7,12 +7,11 @@ import {
   Calendar,
   Clock,
   MapPin,
-  MessageSquare,
-  User,
 } from "lucide-react"
 
 import { ArticleComments } from "@/components/peradah/article-comments"
-import { ArticleShareBar } from "@/components/peradah/article-share-bar"
+import { ArticleEngagementBar } from "@/components/peradah/article-engagement-bar"
+import { ArticleReadingProgress } from "@/components/peradah/article-reading-progress"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Separator } from "@/components/ui/separator"
@@ -20,6 +19,7 @@ import {
   getAllNews,
   getNewsArticleBySlug,
   getNewsCommentsBySlug,
+  getNewsLikesBySlug,
 } from "@/lib/cms/queries"
 import { isRichHtmlBody, sanitizeRichHtml } from "@/lib/cms/rich-text"
 import { getSiteUrl, resolveAbsoluteUrl } from "@/lib/site-url"
@@ -90,10 +90,11 @@ export async function generateMetadata({
 
 export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   const { slug } = await params
-  const [article, allNews, comments] = await Promise.all([
+  const [article, allNews, comments, likes] = await Promise.all([
     getNewsArticleBySlug(slug),
     getAllNews(),
     getNewsCommentsBySlug(slug),
+    getNewsLikesBySlug(slug),
   ])
 
   if (!article) {
@@ -174,118 +175,119 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
           __html: JSON.stringify(articleJsonLd),
         }}
       />
+      <ArticleReadingProgress />
       <SiteNavbar />
 
       <main className="pt-32 md:pt-36">
-        <article className="mx-auto max-w-[780px] px-5 md:px-7">
-          <Link
-            href="/berita"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
-          >
-            <ArrowLeft aria-hidden="true" className="size-3.5" />
-            Semua Berita
-          </Link>
+        <article className="mx-auto max-w-[820px] px-5 md:px-7">
+          <div className="mx-auto max-w-[680px]">
+            <Link
+              href="/berita"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+            >
+              <ArrowLeft aria-hidden="true" className="size-3.5" />
+              Semua Berita
+            </Link>
 
-          <header className="mt-6 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-              <span className="font-semibold text-primary">
-                {article.category}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar aria-hidden="true" className="size-3.5" />
-                {article.date}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock aria-hidden="true" className="size-3.5" />
-                {article.readTime}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin aria-hidden="true" className="size-3.5" />
-                {article.location}
-              </span>
-            </div>
-
-            <h1 className="font-serif text-[clamp(32px,4.4vw,48px)] leading-[1.1] font-medium tracking-[-0.025em] text-foreground [overflow-wrap:anywhere]">
-              {article.title}
-            </h1>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted-foreground">
-                <span className="inline-flex items-center gap-2">
-                  <User
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-primary"
-                  />
-                  <span className="[overflow-wrap:anywhere]">
-                    {article.author}
-                  </span>
+            <header className="mt-6 flex flex-col gap-5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                <span className="font-semibold text-primary">
+                  {article.category}
                 </span>
-                <a
-                  href="#komentar"
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
-                >
-                  <MessageSquare aria-hidden="true" className="size-3.5" />
-                  <span>{comments.length} komentar</span>
-                </a>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar aria-hidden="true" className="size-3.5" />
+                  {article.date}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock aria-hidden="true" className="size-3.5" />
+                  {article.readTime}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin aria-hidden="true" className="size-3.5" />
+                  {article.location}
+                </span>
               </div>
 
-              <ArticleShareBar
+              <h1 className="font-serif text-[clamp(32px,4.5vw,50px)] leading-[1.09] font-medium tracking-[-0.025em] text-foreground [overflow-wrap:anywhere]">
+                {article.title}
+              </h1>
+
+              {article.excerpt && (
+                <p className="text-[17px] leading-[1.65] text-muted-foreground sm:text-[18.5px]">
+                  {article.excerpt}
+                </p>
+              )}
+
+              <ArticleEngagementBar
+                slug={article.slug}
                 title={article.title}
                 url={articleUrl}
                 excerpt={article.excerpt}
-                compact
+                author={article.author}
+                initialLikes={likes}
+                initialCommentCount={comments.length}
+                variant="top"
+                className="mt-1"
               />
-            </div>
-          </header>
-
-          <div className="mt-8 overflow-hidden rounded-[22px] border border-border bg-secondary">
-            <img
-              src={article.image}
-              alt={article.title}
-              className="aspect-[16/9] w-full object-cover"
-            />
+            </header>
           </div>
 
-          {isRichHtmlBody(article.body) ? (
-            <div className="mt-9 flex flex-col gap-7">
-              {article.quote && (
-                <blockquote className="border-l-2 border-primary pl-5 font-serif text-[24px] leading-[1.4] text-foreground italic">
-                  &ldquo;{article.quote}&rdquo;
-                </blockquote>
-              )}
-              <div
-                className="berita-prose"
-                dangerouslySetInnerHTML={{
-                  __html: sanitizeRichHtml(article.body.join("\n")),
-                }}
+          <figure className="mt-9">
+            <div className="overflow-hidden rounded-[22px] border border-border bg-secondary">
+              <img
+                src={article.image}
+                alt={article.title}
+                className="aspect-[16/9] w-full object-cover"
               />
             </div>
-          ) : (
-            <div className="mt-9 flex flex-col gap-6 text-[16.5px] leading-[1.85] text-foreground/90 [overflow-wrap:anywhere]">
-              {article.body.map((paragraph, index) => (
+          </figure>
+
+          <div className="mx-auto max-w-[680px]">
+            {isRichHtmlBody(article.body) ? (
+              <div className="mt-11 flex flex-col gap-8">
+                {article.quote && (
+                  <blockquote className="border-l-2 border-primary pl-5 font-serif text-[24px] leading-[1.45] text-foreground italic sm:text-[26px]">
+                    &ldquo;{article.quote}&rdquo;
+                  </blockquote>
+                )}
                 <div
-                  key={`${index}-${paragraph.slice(0, 24)}`}
-                  className="flex flex-col gap-6"
-                >
-                  <p>{paragraph}</p>
-                  {index === 1 && article.quote && (
-                    <blockquote className="my-2 border-l-2 border-primary pl-5 font-serif text-[24px] leading-[1.4] text-foreground italic">
-                      &ldquo;{article.quote}&rdquo;
-                    </blockquote>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+                  className="berita-prose"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeRichHtml(article.body.join("\n")),
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="mt-11 flex flex-col gap-7 text-[clamp(17px,1.15vw,18.5px)] leading-[1.9] tracking-[-0.004em] text-foreground/88 [overflow-wrap:anywhere]">
+                {article.body.map((paragraph, index) => (
+                  <div
+                    key={`${index}-${paragraph.slice(0, 24)}`}
+                    className="flex flex-col gap-7"
+                  >
+                    <p>{paragraph}</p>
+                    {index === 1 && article.quote && (
+                      <blockquote className="my-2 border-l-2 border-primary pl-5 font-serif text-[24px] leading-[1.45] text-foreground italic sm:text-[26px]">
+                        &ldquo;{article.quote}&rdquo;
+                      </blockquote>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
-          <ArticleShareBar
-            title={article.title}
-            url={articleUrl}
-            excerpt={article.excerpt}
-            className="mt-12"
-          />
+            <ArticleEngagementBar
+              slug={article.slug}
+              title={article.title}
+              url={articleUrl}
+              excerpt={article.excerpt}
+              initialLikes={likes}
+              initialCommentCount={comments.length}
+              variant="bottom"
+              className="mt-12"
+            />
 
-          <ArticleComments slug={article.slug} initialComments={comments} />
+            <ArticleComments slug={article.slug} initialComments={comments} />
+          </div>
         </article>
 
         {related.length > 0 && (

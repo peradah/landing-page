@@ -23,6 +23,7 @@ import {
   mediaAssets,
   news,
   newsComments,
+  newsEngagement,
   orgPeople,
   programDivisions,
   programEntries,
@@ -118,6 +119,17 @@ export async function getNewsCommentsBySlug(
     content: row.content,
     createdAt: row.createdAt.toISOString(),
   }))
+}
+
+export async function getNewsLikesBySlug(slug: string): Promise<number> {
+  await ensureDatabaseReady()
+  const rows = await db
+    .select({ likes: newsEngagement.likes })
+    .from(newsEngagement)
+    .where(eq(newsEngagement.newsSlug, slug))
+    .limit(1)
+
+  return rows[0]?.likes ?? 0
 }
 
 export async function getAgendas(): Promise<CmsAgendaRecord[]> {
