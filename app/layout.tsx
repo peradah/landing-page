@@ -7,6 +7,7 @@ import {
 import localFont from "next/font/local"
 
 import { ThemeProvider } from "@/components/theme-provider"
+import { getSiteUrl } from "@/lib/site-url"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
@@ -38,9 +39,33 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: getSiteUrl(),
   title: "Peradah Mamuju — BERAKSI · Pemuda Hindu Kabupaten Mamuju",
   description:
     "DPK Peradah Indonesia Kabupaten Mamuju — BERAKSI (BERkarakter, Aktif, Kolaboratif, Solutif, Inspiratif). Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "DPK Peradah Indonesia Kabupaten Mamuju",
+    title: "Peradah Mamuju — BERAKSI · Pemuda Hindu Kabupaten Mamuju",
+    description:
+      "DPK Peradah Indonesia Kabupaten Mamuju — BERAKSI (BERkarakter, Aktif, Kolaboratif, Solutif, Inspiratif).",
+    images: [
+      {
+        url: "/assets/hero-horizon.jpg",
+        width: 1200,
+        height: 630,
+        alt: "DPK Peradah Indonesia Kabupaten Mamuju",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Peradah Mamuju — BERAKSI · Pemuda Hindu Kabupaten Mamuju",
+    description:
+      "DPK Peradah Indonesia Kabupaten Mamuju — BERAKSI (BERkarakter, Aktif, Kolaboratif, Solutif, Inspiratif).",
+    images: ["/assets/hero-horizon.jpg"],
+  },
 }
 
 export const viewport: Viewport = {

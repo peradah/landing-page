@@ -8,6 +8,7 @@ import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Separator } from "@/components/ui/separator"
 import { getAllNews, getNewsArticleBySlug } from "@/lib/cms/queries"
 import { isRichHtmlBody, sanitizeRichHtml } from "@/lib/cms/rich-text"
+import { getSiteUrl, resolveAbsoluteUrl } from "@/lib/site-url"
 
 export const dynamic = "force-dynamic"
 
@@ -23,9 +24,44 @@ export async function generateMetadata({
   if (!article) {
     return { title: "Berita Tidak Ditemukan — Peradah Mamuju" }
   }
+
+  const siteUrl = getSiteUrl()
+  const articleUrl = resolveAbsoluteUrl(`/berita/${article.slug}`, siteUrl)
+  const imageUrl = resolveAbsoluteUrl(
+    article.image?.trim() || "/assets/pura-dawn.jpg",
+    siteUrl
+  )
+
   return {
     title: `${article.title} — Peradah Mamuju`,
     description: article.excerpt,
+    alternates: {
+      canonical: articleUrl,
+    },
+    openGraph: {
+      type: "article",
+      locale: "id_ID",
+      siteName: "DPK Peradah Indonesia Kabupaten Mamuju",
+      url: articleUrl,
+      title: article.title,
+      description: article.excerpt,
+      authors: [article.author],
+      section: article.category,
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: article.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description: article.excerpt,
+      images: [imageUrl],
+    },
   }
 }
 
