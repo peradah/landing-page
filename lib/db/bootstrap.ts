@@ -196,7 +196,8 @@ const DDL_STATEMENTS = [
 
 const SEED_MARKER_KEY = "__cms_seeded_v1"
 const LOCAL_UNITS_SEED_MARKER_KEY = "__cms_local_units_seeded_v2"
-const BOOTSTRAP_VERSION = 2
+const CONTACT_SOCIAL_SEED_MARKER_KEY = "__cms_contact_social_updated_v3"
+const BOOTSTRAP_VERSION = 3
 
 const globalForBootstrap = globalThis as unknown as {
   __peradahBootstrapPromise?: Promise<void>
@@ -395,6 +396,65 @@ async function runBootstrap() {
       .insert(siteSettings)
       .values({
         key: LOCAL_UNITS_SEED_MARKER_KEY,
+        valueJson: JSON.stringify({ seededAt: now.toISOString() }),
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+  }
+
+  const existingContactSocialMarker = await db
+    .select()
+    .from(siteSettings)
+    .where(eq(siteSettings.key, CONTACT_SOCIAL_SEED_MARKER_KEY))
+    .limit(1)
+
+  if (existingContactSocialMarker.length === 0) {
+    const now = new Date()
+    const existingContent = await db
+      .select()
+      .from(siteSettings)
+      .where(eq(siteSettings.key, "site_content"))
+      .limit(1)
+
+    let mergedSettings = { ...DEFAULT_SITE_SETTINGS }
+    if (existingContent[0]?.valueJson) {
+      try {
+        const parsed = JSON.parse(existingContent[0].valueJson) as Record<
+          string,
+          unknown
+        >
+        mergedSettings = {
+          ...DEFAULT_SITE_SETTINGS,
+          ...parsed,
+          contactEmail: DEFAULT_SITE_SETTINGS.contactEmail,
+          contactPhoneLabel: DEFAULT_SITE_SETTINGS.contactPhoneLabel,
+          contactPhoneHref: DEFAULT_SITE_SETTINGS.contactPhoneHref,
+          socialLinks: DEFAULT_SITE_SETTINGS.socialLinks,
+        }
+      } catch {
+        mergedSettings = { ...DEFAULT_SITE_SETTINGS }
+      }
+    }
+
+    await db
+      .insert(siteSettings)
+      .values({
+        key: "site_content",
+        valueJson: JSON.stringify(mergedSettings),
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: siteSettings.key,
+        set: {
+          valueJson: JSON.stringify(mergedSettings),
+          updatedAt: now,
+        },
+      })
+
+    await db
+      .insert(siteSettings)
+      .values({
+        key: CONTACT_SOCIAL_SEED_MARKER_KEY,
         valueJson: JSON.stringify({ seededAt: now.toISOString() }),
         updatedAt: now,
       })

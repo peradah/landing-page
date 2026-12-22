@@ -66,6 +66,7 @@ import {
   type ProgramDivision,
 } from "@/lib/program-data"
 import { cn } from "@/lib/utils"
+import { buildSubmissionWhatsAppUrl } from "@/lib/whatsapp"
 
 const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1]
 
@@ -134,7 +135,9 @@ export function PeradahLandingPage({
   const [formState, setFormState] = React.useState<{
     kind: "idle" | "error" | "success"
     message: string
+    whatsappUrl?: string
   }>({ kind: "idle", message: "" })
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   const [activeDivisionId, setActiveDivisionId] = React.useState(
     programDivisions[0]?.id ?? ""
@@ -364,7 +367,13 @@ export function PeradahLandingPage({
     event: React.FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault()
-    if (!nama.trim() || !kontak.trim() || !pesan.trim()) {
+    if (isSubmitting) return
+
+    const submittedName = nama.trim()
+    const submittedContact = kontak.trim()
+    const submittedMessage = pesan.trim()
+
+    if (!submittedName || !submittedContact || !submittedMessage) {
       setFormState({
         kind: "error",
         message:
@@ -373,28 +382,60 @@ export function PeradahLandingPage({
       return
     }
 
-    const submittedName = nama.trim()
-    try {
-      await fetch("/api/cms/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "kontak",
-          nama: submittedName,
-          kecamatan,
-          kontak: kontak.trim(),
-          topik: keperluan,
-          pesan: pesan.trim(),
-        }),
-      })
-    } catch {
-      // Keep graceful client confirmation even if offline
+    const payload = {
+      type: "kontak" as const,
+      nama: submittedName,
+      kecamatan,
+      kontak: submittedContact,
+      topik: keperluan,
+      pesan: submittedMessage,
     }
 
+    setIsSubmitting(true)
+    let whatsappUrl = buildSubmissionWhatsAppUrl(
+      payload,
+      settings.contactPhoneHref
+    )
+
+    try {
+      const res = await fetch("/api/cms/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string
+        } | null
+        setFormState({
+          kind: "error",
+          message:
+            data?.error ??
+            "Gagal mengirim pesan. Mohon periksa kembali data yang Anda isi.",
+        })
+        setIsSubmitting(false)
+        return
+      }
+
+      const data = (await res.json().catch(() => null)) as {
+        whatsappUrl?: string
+      } | null
+      if (data?.whatsappUrl) {
+        whatsappUrl = data.whatsappUrl
+      }
+    } catch {
+      // Keep graceful client confirmation & WhatsApp forwarding even if offline
+    } finally {
+      setIsSubmitting(false)
+    }
+
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer")
     playSuccessChord()
     setFormState({
       kind: "success",
-      message: `Om Swastyastu ${submittedName}, pesan Anda untuk "${keperluan}" (${kecamatan}) telah kami terima. Tim Sekretariat Peradah Mamuju siap menyambut Anda.`,
+      message: `Om Swastyastu ${submittedName}, pesan Anda untuk "${keperluan}" (${kecamatan}) telah kami terima dan diteruskan ke WhatsApp Sekretariat Peradah Mamuju.`,
+      whatsappUrl,
     })
     setNama("")
     setKontak("")
@@ -1010,6 +1051,16 @@ export function PeradahLandingPage({
                           </h3>
                           <a
                             href={settings.contactPhoneHref}
+                            target={
+                              settings.contactPhoneHref.startsWith("http")
+                                ? "_blank"
+                                : undefined
+                            }
+                            rel={
+                              settings.contactPhoneHref.startsWith("http")
+                                ? "noopener noreferrer"
+                                : undefined
+                            }
                             className="mt-1 block text-[14px] text-muted-foreground transition-colors [overflow-wrap:anywhere] hover:text-primary"
                           >
                             {settings.contactPhoneLabel}
@@ -1205,9 +1256,10 @@ export function PeradahLandingPage({
                     <Button
                       type="submit"
                       size="lg"
+                      disabled={isSubmitting}
                       className="h-11 rounded-full px-6 text-[13px]"
                     >
-                      Kirim Pesan
+                      {isSubmitting ? "Mengirim..." : "Kirim Pesan"}
                     </Button>
                   </div>
 
@@ -1223,7 +1275,21 @@ export function PeradahLandingPage({
                           ? "Lengkapi Formulir"
                           : "Pesan Diterima"}
                       </AlertTitle>
-                      <AlertDescription>{formState.message}</AlertDescription>
+                      <AlertDescription className="flex flex-col gap-2.5">
+                        <span>{formState.message}</span>
+                        {formState.kind === "success" &&
+                          formState.whatsappUrl && (
+                            <a
+                              href={formState.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/35 bg-primary/8 px-3.5 py-1.5 text-[12.5px] font-medium text-primary transition-colors hover:bg-primary/14"
+                            >
+                              <span>Lanjutkan ke WhatsApp</span>
+                              <ArrowUpRight className="size-3.5" />
+                            </a>
+                          )}
+                      </AlertDescription>
                     </Alert>
                   )}
                 </form>

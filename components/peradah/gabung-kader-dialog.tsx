@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CheckCircle2 } from "lucide-react"
+import { ArrowUpRight, CheckCircle2 } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -23,8 +23,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/types"
 import { DISTRICTS } from "@/lib/peradah-data"
 import { PROGRAM_DIVISIONS } from "@/lib/program-data"
+import { buildSubmissionWhatsAppUrl } from "@/lib/whatsapp"
 
 interface GabungKaderDialogProps {
   open: boolean
@@ -43,7 +45,9 @@ export function GabungKaderDialog({
   const [status, setStatus] = React.useState<{
     kind: "idle" | "error" | "success"
     message: string
+    whatsappUrl?: string
   }>({ kind: "idle", message: "" })
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next)
@@ -54,7 +58,13 @@ export function GabungKaderDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!nama.trim() || !kontak.trim()) {
+    if (isSubmitting) return
+
+    const submittedName = nama.trim()
+    const submittedContact = kontak.trim()
+    const submittedMessage = pesan.trim()
+
+    if (!submittedName || !submittedContact) {
       setStatus({
         kind: "error",
         message: "Mohon lengkapi nama lengkap dan nomor WhatsApp/surel Anda.",
@@ -62,27 +72,59 @@ export function GabungKaderDialog({
       return
     }
 
-    const submittedName = nama.trim()
-    try {
-      await fetch("/api/cms/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "gabung",
-          nama: submittedName,
-          kecamatan,
-          kontak: kontak.trim(),
-          topik: bidang,
-          pesan: pesan.trim(),
-        }),
-      })
-    } catch {
-      // Keep graceful confirmation if offline/test environment
+    const payload = {
+      type: "gabung" as const,
+      nama: submittedName,
+      kecamatan,
+      kontak: submittedContact,
+      topik: bidang,
+      pesan: submittedMessage,
     }
 
+    setIsSubmitting(true)
+    let whatsappUrl = buildSubmissionWhatsAppUrl(
+      payload,
+      DEFAULT_SITE_SETTINGS.contactPhoneHref
+    )
+
+    try {
+      const res = await fetch("/api/cms/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string
+        } | null
+        setStatus({
+          kind: "error",
+          message:
+            data?.error ??
+            "Gagal mengirim pendaftaran. Mohon periksa kembali data yang Anda isi.",
+        })
+        setIsSubmitting(false)
+        return
+      }
+
+      const data = (await res.json().catch(() => null)) as {
+        whatsappUrl?: string
+      } | null
+      if (data?.whatsappUrl) {
+        whatsappUrl = data.whatsappUrl
+      }
+    } catch {
+      // Keep graceful confirmation & WhatsApp forwarding if offline/test environment
+    } finally {
+      setIsSubmitting(false)
+    }
+
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer")
     setStatus({
       kind: "success",
-      message: `Om Swastyastu ${submittedName}, pendaftaran kader Anda untuk ${bidang} (${kecamatan}) telah kami terima. Tim Bidang Organisasi & Keanggotaan akan segera menghubungi Anda.`,
+      message: `Om Swastyastu ${submittedName}, pendaftaran kader Anda untuk ${bidang} (${kecamatan}) telah kami terima dan diteruskan ke WhatsApp Sekretariat Peradah Mamuju.`,
+      whatsappUrl,
     })
     setNama("")
     setKontak("")
@@ -205,7 +247,20 @@ export function GabungKaderDialog({
                   ? "Lengkapi Data"
                   : "Pendaftaran Diterima"}
               </AlertTitle>
-              <AlertDescription>{status.message}</AlertDescription>
+              <AlertDescription className="flex flex-col gap-2.5">
+                <span>{status.message}</span>
+                {status.kind === "success" && status.whatsappUrl && (
+                  <a
+                    href={status.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/35 bg-primary/8 px-3.5 py-1.5 text-[12.5px] font-medium text-primary transition-colors hover:bg-primary/14"
+                  >
+                    <span>Lanjutkan ke WhatsApp</span>
+                    <ArrowUpRight className="size-3.5" />
+                  </a>
+                )}
+              </AlertDescription>
             </Alert>
           )}
 
@@ -222,9 +277,10 @@ export function GabungKaderDialog({
             <Button
               type="submit"
               size="lg"
+              disabled={isSubmitting}
               className="h-10 rounded-full px-6 text-[13px]"
             >
-              Kirim Pendaftaran
+              {isSubmitting ? "Mengirim..." : "Kirim Pendaftaran"}
             </Button>
           </div>
         </form>

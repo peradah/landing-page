@@ -66,9 +66,9 @@ export const DEFAULT_SITE_SETTINGS: SiteContentSettings = {
   contactAddressTitle: "Sekretariat DPK Peradah Mamuju",
   contactAddress:
     "Jl. Jenderal Sudirman, Kelurahan Binanga, Kecamatan Mamuju, Kabupaten Mamuju, Sulawesi Barat 91511",
-  contactEmail: "sekretariat@peradahmamuju.or.id",
-  contactPhoneLabel: "+62 812-4200-1984 (Humas Peradah Mamuju)",
-  contactPhoneHref: "tel:+6281242001984",
+  contactEmail: "setperadahmamuju@gmail.com",
+  contactPhoneLabel: "085-696-809-798 (WhatsApp Peradah Mamuju)",
+  contactPhoneHref: "https://wa.me/6285696809798",
   contactHours:
     "Senin – Sabtu · 09.00 – 17.00 WITA (Terbuka untuk diskusi & konsultasi kegiatan)",
   agendaPeriodLabel: "Desember 2026 – Februari 2027",

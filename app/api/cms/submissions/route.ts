@@ -3,10 +3,11 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { requireCmsApiAccess } from "@/lib/auth-guard"
-import { getSubmissions } from "@/lib/cms/queries"
+import { getSiteSettings, getSubmissions } from "@/lib/cms/queries"
 import { db } from "@/lib/db"
 import { ensureDatabaseReady } from "@/lib/db/bootstrap"
 import { submissions } from "@/lib/db/schema"
+import { buildSubmissionWhatsAppUrl } from "@/lib/whatsapp"
 
 const submissionCreateSchema = z.object({
   type: z.enum(["kontak", "gabung"]),
@@ -49,5 +50,11 @@ export async function POST(request: Request) {
     createdAt: new Date(),
   })
 
-  return NextResponse.json({ ok: true, id }, { status: 201 })
+  const settings = await getSiteSettings()
+  const whatsappUrl = buildSubmissionWhatsAppUrl(
+    parsed.data,
+    settings.contactPhoneHref
+  )
+
+  return NextResponse.json({ ok: true, id, whatsappUrl }, { status: 201 })
 }
