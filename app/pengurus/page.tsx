@@ -9,6 +9,13 @@ export const metadata: Metadata = {
   title: "Struktur Pengurus — DPK Peradah Indonesia Kabupaten Mamuju",
   description:
     "Susunan dan personalia pengurus DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029 — Dewan Penasihat, Pengurus Harian, Koordinator, dan Anggota Bidang.",
+  alternates: { canonical: "/pengurus" },
+  openGraph: {
+    url: "/pengurus",
+    title: "Struktur Pengurus — DPK Peradah Indonesia Kabupaten Mamuju",
+    description:
+      "Susunan dan personalia pengurus DPK Peradah Indonesia Kabupaten Mamuju Periode 2026–2029 — Dewan Penasihat, Pengurus Harian, Koordinator, dan Anggota Bidang.",
+  },
 }
 
 export default async function PengurusPage() {

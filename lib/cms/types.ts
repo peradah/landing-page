@@ -123,6 +123,15 @@ export interface CmsSubmissionRecord {
   createdAt: string
 }
 
+export interface NewsCommentRecord {
+  id: string
+  newsSlug: string
+  authorName: string
+  authorOrigin?: string
+  content: string
+  createdAt: string
+}
+
 export interface CmsUserRecord {
   id: string
   name: string

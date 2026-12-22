@@ -204,3 +204,12 @@ export const localUnits = sqliteTable("local_units", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 })
+
+export const newsComments = sqliteTable("news_comments", {
+  id: text("id").primaryKey(),
+  newsSlug: text("news_slug").notNull(),
+  authorName: text("author_name").notNull(),
+  authorOrigin: text("author_origin"),
+  content: text("content").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+})

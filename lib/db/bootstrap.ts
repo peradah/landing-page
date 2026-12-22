@@ -192,12 +192,21 @@ const DDL_STATEMENTS = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS news_comments (
+    id TEXT PRIMARY KEY NOT NULL,
+    news_slug TEXT NOT NULL,
+    author_name TEXT NOT NULL,
+    author_origin TEXT,
+    content TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_news_comments_slug ON news_comments (news_slug, created_at DESC)`,
 ]
 
 const SEED_MARKER_KEY = "__cms_seeded_v1"
 const LOCAL_UNITS_SEED_MARKER_KEY = "__cms_local_units_seeded_v2"
 const CONTACT_SOCIAL_SEED_MARKER_KEY = "__cms_contact_social_updated_v3"
-const BOOTSTRAP_VERSION = 3
+const BOOTSTRAP_VERSION = 4
 
 const globalForBootstrap = globalThis as unknown as {
   __peradahBootstrapPromise?: Promise<void>

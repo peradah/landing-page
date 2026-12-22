@@ -9,6 +9,13 @@ export const metadata: Metadata = {
   title: "Berita & Agenda — DPK Peradah Indonesia Kabupaten Mamuju",
   description:
     "Berita kegiatan, catatan lapangan kader, dan jadwal agenda DPK Peradah Indonesia Kabupaten Mamuju.",
+  alternates: { canonical: "/berita" },
+  openGraph: {
+    url: "/berita",
+    title: "Berita & Agenda — DPK Peradah Indonesia Kabupaten Mamuju",
+    description:
+      "Berita kegiatan, catatan lapangan kader, dan jadwal agenda DPK Peradah Indonesia Kabupaten Mamuju.",
+  },
 }
 
 export default async function BeritaPage() {

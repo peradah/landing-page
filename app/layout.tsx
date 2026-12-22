@@ -7,7 +7,8 @@ import {
 import localFont from "next/font/local"
 
 import { ThemeProvider } from "@/components/theme-provider"
-import { getSiteUrl } from "@/lib/site-url"
+import { SOCIAL_LINKS } from "@/lib/peradah-data"
+import { getSiteUrl, resolveAbsoluteUrl } from "@/lib/site-url"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
@@ -40,9 +41,40 @@ const fontMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
-  title: "Peradah Mamuju — BERAKSI · Pemuda Hindu Kabupaten Mamuju",
+  title: {
+    default: "Peradah Mamuju — BERAKSI · Pemuda Hindu Kabupaten Mamuju",
+    template: "%s",
+  },
   description:
     "DPK Peradah Indonesia Kabupaten Mamuju — BERAKSI (BERkarakter, Aktif, Kolaboratif, Solutif, Inspiratif). Panca Nayakarana sebagai Jiwa Pergerakan, Panca Bina sebagai Arah Perjuangan.",
+  keywords: [
+    "Peradah Mamuju",
+    "DPK Peradah Indonesia Kabupaten Mamuju",
+    "Pemuda Hindu Mamuju",
+    "Pemuda Hindu Sulawesi Barat",
+    "Peradah Indonesia",
+    "BERAKSI",
+    "Panca Nayakarana",
+    "Panca Bina",
+    "Berita Pemuda Hindu Mamuju",
+  ],
+  authors: [{ name: "DPK Peradah Indonesia Kabupaten Mamuju" }],
+  creator: "DPK Peradah Indonesia Kabupaten Mamuju",
+  publisher: "DPK Peradah Indonesia Kabupaten Mamuju",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     type: "website",
     locale: "id_ID",
@@ -84,6 +116,44 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const siteUrl = getSiteUrl()
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl.origin}/#organization`,
+        name: "DPK Peradah Indonesia Kabupaten Mamuju",
+        alternateName: "Peradah Mamuju",
+        url: siteUrl.origin,
+        logo: resolveAbsoluteUrl("/assets/logo-peradah.png", siteUrl),
+        email: "setperadahmamuju@gmail.com",
+        telephone: "+62-856-9680-9798",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "Jl. Jenderal Sudirman, Kelurahan Binanga",
+          addressLocality: "Mamuju",
+          addressRegion: "Sulawesi Barat",
+          postalCode: "91511",
+          addressCountry: "ID",
+        },
+        sameAs: SOCIAL_LINKS.filter((s) => s.id !== "whatsapp").map(
+          (s) => s.href
+        ),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl.origin}/#website`,
+        url: siteUrl.origin,
+        name: "DPK Peradah Indonesia Kabupaten Mamuju",
+        inLanguage: "id-ID",
+        publisher: {
+          "@id": `${siteUrl.origin}/#organization`,
+        },
+      },
+    ],
+  }
+
   return (
     <html
       lang="id"
@@ -98,6 +168,12 @@ export default function RootLayout({
       )}
     >
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

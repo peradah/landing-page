@@ -11,6 +11,7 @@ import {
   type CmsSubmissionRecord,
   type CmsUserRecord,
   type DashboardBootstrapPayload,
+  type NewsCommentRecord,
   type SiteContentSettings,
 } from "@/lib/cms/types"
 import { db, getTursoConfig } from "@/lib/db"
@@ -21,6 +22,7 @@ import {
   localUnits,
   mediaAssets,
   news,
+  newsComments,
   orgPeople,
   programDivisions,
   programEntries,
@@ -96,6 +98,26 @@ export async function getNewsArticleBySlug(
   if (!row) return null
   if (!options?.includeDrafts && !row.published) return null
   return mapNewsRow(row)
+}
+
+export async function getNewsCommentsBySlug(
+  slug: string
+): Promise<NewsCommentRecord[]> {
+  await ensureDatabaseReady()
+  const rows = await db
+    .select()
+    .from(newsComments)
+    .where(eq(newsComments.newsSlug, slug))
+    .orderBy(desc(newsComments.createdAt))
+
+  return rows.map((row) => ({
+    id: row.id,
+    newsSlug: row.newsSlug,
+    authorName: row.authorName,
+    authorOrigin: row.authorOrigin ?? undefined,
+    content: row.content,
+    createdAt: row.createdAt.toISOString(),
+  }))
 }
 
 export async function getAgendas(): Promise<CmsAgendaRecord[]> {

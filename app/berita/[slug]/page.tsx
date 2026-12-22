@@ -1,12 +1,26 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ArrowRight, Calendar, Clock, MapPin, User } from "lucide-react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Clock,
+  MapPin,
+  MessageSquare,
+  User,
+} from "lucide-react"
 
+import { ArticleComments } from "@/components/peradah/article-comments"
+import { ArticleShareBar } from "@/components/peradah/article-share-bar"
 import { SiteFooter } from "@/components/peradah/site-footer"
 import { SiteNavbar } from "@/components/peradah/site-navbar"
 import { Separator } from "@/components/ui/separator"
-import { getAllNews, getNewsArticleBySlug } from "@/lib/cms/queries"
+import {
+  getAllNews,
+  getNewsArticleBySlug,
+  getNewsCommentsBySlug,
+} from "@/lib/cms/queries"
 import { isRichHtmlBody, sanitizeRichHtml } from "@/lib/cms/rich-text"
 import { getSiteUrl, resolveAbsoluteUrl } from "@/lib/site-url"
 
@@ -35,6 +49,14 @@ export async function generateMetadata({
   return {
     title: `${article.title} — Peradah Mamuju`,
     description: article.excerpt,
+    keywords: [
+      article.category,
+      article.location,
+      "Peradah Mamuju",
+      "DPK Peradah Indonesia Kabupaten Mamuju",
+      "Pemuda Hindu Mamuju",
+    ],
+    authors: [{ name: article.author }],
     alternates: {
       canonical: articleUrl,
     },
@@ -47,6 +69,7 @@ export async function generateMetadata({
       description: article.excerpt,
       authors: [article.author],
       section: article.category,
+      modifiedTime: article.updatedAt,
       images: [
         {
           url: imageUrl,
@@ -67,13 +90,76 @@ export async function generateMetadata({
 
 export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   const { slug } = await params
-  const [article, allNews] = await Promise.all([
+  const [article, allNews, comments] = await Promise.all([
     getNewsArticleBySlug(slug),
     getAllNews(),
+    getNewsCommentsBySlug(slug),
   ])
 
   if (!article) {
     notFound()
+  }
+
+  const siteUrl = getSiteUrl()
+  const articleUrl = resolveAbsoluteUrl(`/berita/${article.slug}`, siteUrl)
+  const imageUrl = resolveAbsoluteUrl(
+    article.image?.trim() || "/assets/pura-dawn.jpg",
+    siteUrl
+  )
+  const logoUrl = resolveAbsoluteUrl("/assets/logo-peradah.png", siteUrl)
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "NewsArticle",
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": articleUrl,
+        },
+        headline: article.title,
+        description: article.excerpt,
+        image: [imageUrl],
+        articleSection: article.category,
+        inLanguage: "id-ID",
+        ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
+        author: {
+          "@type": "Person",
+          name: article.author,
+        },
+        publisher: {
+          "@type": "Organization",
+          name: "DPK Peradah Indonesia Kabupaten Mamuju",
+          logo: {
+            "@type": "ImageObject",
+            url: logoUrl,
+          },
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Beranda",
+            item: siteUrl.origin,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Berita & Agenda",
+            item: resolveAbsoluteUrl("/berita", siteUrl),
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: article.title,
+            item: articleUrl,
+          },
+        ],
+      },
+    ],
   }
 
   const related = allNews
@@ -82,6 +168,12 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(articleJsonLd),
+        }}
+      />
       <SiteNavbar />
 
       <main className="pt-32 md:pt-36">
@@ -117,9 +209,32 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
               {article.title}
             </h1>
 
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <User aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-              <span className="[overflow-wrap:anywhere]">{article.author}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-2">
+                  <User
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-primary"
+                  />
+                  <span className="[overflow-wrap:anywhere]">
+                    {article.author}
+                  </span>
+                </span>
+                <a
+                  href="#komentar"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+                >
+                  <MessageSquare aria-hidden="true" className="size-3.5" />
+                  <span>{comments.length} komentar</span>
+                </a>
+              </div>
+
+              <ArticleShareBar
+                title={article.title}
+                url={articleUrl}
+                excerpt={article.excerpt}
+                compact
+              />
             </div>
           </header>
 
@@ -162,6 +277,15 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
               ))}
             </div>
           )}
+
+          <ArticleShareBar
+            title={article.title}
+            url={articleUrl}
+            excerpt={article.excerpt}
+            className="mt-12"
+          />
+
+          <ArticleComments slug={article.slug} initialComments={comments} />
         </article>
 
         {related.length > 0 && (
