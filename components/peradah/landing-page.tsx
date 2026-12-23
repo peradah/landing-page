@@ -973,6 +973,37 @@ export function PeradahLandingPage({
         {/* Jejaring Basis — Komisariat Kecamatan, Peradah Desa & STT */}
         <JejaringSection units={localUnits} />
 
+        {/* Buku Tamu / Dinding Jejak — understated editorial strip */}
+        <section className="pt-14 md:pt-16">
+          <div className="mx-auto max-w-[1140px] px-5 md:px-7">
+            <div className="flex flex-col justify-between gap-3 border-y border-border/70 py-5 sm:flex-row sm:items-center md:py-6">
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2.5">
+                <span className="font-serif text-[17px] font-medium text-foreground">
+                  Buku Tamu
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden text-muted-foreground/50 sm:inline"
+                >
+                  ·
+                </span>
+                <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+                  Tinggalkan pesan singkat atau coretan kecil di dinding jejak
+                  Peradah Mamuju.
+                </p>
+              </div>
+              <Link
+                href="/buku-tamu"
+                onClick={() => playSoftTap()}
+                className="group inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-foreground/80 transition-colors hover:text-primary"
+              >
+                <span>Buka Buku Tamu</span>
+                <ArrowUpRight className="size-3.5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* Kontak — Aksara Bali heading + de-boxed click-to-copy ledger + folded social icon pills */}
         <section id="kontak" className="pt-24 md:pt-32">
           <div className="mx-auto max-w-[1140px] px-5 md:px-7">

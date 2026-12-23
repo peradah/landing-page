@@ -11,6 +11,7 @@
   --font-serif: var(--font-serif);
   --font-balinese: var(--font-balinese);
   --font-mono: var(--font-mono);
+  --font-handwriting: var(--font-handwriting);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -606,5 +607,105 @@
     color: var(--muted-foreground);
     opacity: 0.65;
     pointer-events: none;
+  }
+
+  .guestbook-dot-canvas {
+    background-color: color-mix(in srgb, var(--secondary) 36%, var(--background));
+    background-image:
+      radial-gradient(
+        ellipse 82% 72% at 50% 42%,
+        transparent 52%,
+        color-mix(in srgb, var(--foreground) 4.5%, transparent) 100%
+      ),
+      radial-gradient(
+        color-mix(in srgb, var(--foreground) 14%, transparent) 1.1px,
+        transparent 1.1px
+      );
+    background-size: 100% 100%, 24px 24px;
+  }
+
+  /* Subtle tactile paper/vinyl micro-grain overlay */
+  .sticker-paper-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  }
+
+  /* Translucent textured washi tape strip */
+  .sticker-washi-tape {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.24) 0px,
+      rgba(255, 255, 255, 0.24) 4px,
+      transparent 4px,
+      transparent 9px
+    );
+    clip-path: polygon(
+      2% 0%,
+      98% 0%,
+      100% 18%,
+      98.5% 40%,
+      100% 62%,
+      98% 84%,
+      99.5% 100%,
+      1.5% 100%,
+      0% 80%,
+      1.5% 58%,
+      0% 34%,
+      1.5% 16%
+    );
+  }
+
+  /* Perforated postage-stamp scalloped frame */
+  .sticker-stamp-frame {
+    background-image: radial-gradient(
+      circle at 6px 6px,
+      transparent 3.6px,
+      currentColor 3.8px
+    );
+    background-size: 12px 12px;
+    background-position: -6px -6px;
+  }
+
+  /* Die-cut vinyl octagon clip */
+  .sticker-clip-octagon {
+    clip-path: polygon(
+      22% 0%,
+      78% 0%,
+      100% 22%,
+      100% 78%,
+      78% 100%,
+      22% 100%,
+      0% 78%,
+      0% 22%
+    );
+  }
+
+  /* Die-cut plump 12-point starburst sticker clip (large safe center for doodles & text) */
+  .sticker-clip-star {
+    clip-path: polygon(
+      50% 0%,
+      60.6% 10.4%,
+      75% 6.7%,
+      79% 21%,
+      93.3% 25%,
+      89.6% 39.4%,
+      100% 50%,
+      89.6% 60.6%,
+      93.3% 75%,
+      79% 79%,
+      75% 93.3%,
+      60.6% 89.6%,
+      50% 100%,
+      39.4% 89.6%,
+      25% 93.3%,
+      21% 79%,
+      6.7% 75%,
+      10.4% 60.6%,
+      0% 50%,
+      10.4% 39.4%,
+      6.7% 25%,
+      21% 21%,
+      25% 6.7%,
+      39.4% 10.4%
+    );
   }
 }

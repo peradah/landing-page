@@ -1,3 +1,10 @@
+import {
+  type GuestbookNoteColor,
+  type GuestbookStampId,
+  type GuestbookStickerStyle,
+  type GuestbookStroke,
+  type GuestbookVinylShape,
+} from "@/lib/guestbook"
 import { type LocalUnit } from "@/lib/jejaring-data"
 import {
   BERAKSI_ITEMS,
@@ -134,6 +141,22 @@ export interface NewsCommentRecord {
   articleTitle?: string
 }
 
+export interface GuestbookNoteRecord {
+  id: string
+  authorName: string
+  message: string
+  strokes: GuestbookStroke[]
+  color: GuestbookNoteColor
+  style?: GuestbookStickerStyle
+  shape?: GuestbookVinylShape
+  stamp?: GuestbookStampId | null
+  rotation: number
+  posX: number
+  posY: number
+  likes: number
+  createdAt: string
+}
+
 export interface CmsUserRecord {
   id: string
   name: string
@@ -154,6 +177,7 @@ export interface DashboardBootstrapPayload {
   media: CmsMediaMeta[]
   submissions: CmsSubmissionRecord[]
   comments: NewsCommentRecord[]
+  guestbook: GuestbookNoteRecord[]
   users: CmsUserRecord[]
 }
 

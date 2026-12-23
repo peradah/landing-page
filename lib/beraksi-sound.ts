@@ -459,3 +459,118 @@ export function playSoftTap(): void {
     // Ignore
   }
 }
+
+/**
+ * Tactile papery peel-up sound when grabbing a guestbook sticker off the board.
+ */
+export function playStickerPeel(): void {
+  if (!isSoundEnabled()) return
+  try {
+    const ctx = getAudioContext()
+    if (!ctx) return
+    if (ctx.state === "suspended") {
+      void ctx.resume()
+    }
+    const now = ctx.currentTime
+
+    // Short rising filtered noise whisper (paper lifting off adhesive)
+    const bufferSize = Math.floor(ctx.sampleRate * 0.085)
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize)
+    }
+
+    const noise = ctx.createBufferSource()
+    noise.buffer = buffer
+
+    const filter = ctx.createBiquadFilter()
+    filter.type = "bandpass"
+    filter.frequency.setValueAtTime(1400, now)
+    filter.frequency.exponentialRampToValueAtTime(3400, now + 0.08)
+    filter.Q.setValueAtTime(1.4, now)
+
+    const noiseGain = ctx.createGain()
+    noiseGain.gain.setValueAtTime(0.0001, now)
+    noiseGain.gain.exponentialRampToValueAtTime(0.055, now + 0.018)
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085)
+
+    noise.connect(filter)
+    filter.connect(noiseGain)
+    noiseGain.connect(ctx.destination)
+    noise.start(now)
+    noise.stop(now + 0.09)
+
+    // Subtle upward tactile lift harmonic
+    const osc = ctx.createOscillator()
+    osc.type = "sine"
+    osc.frequency.setValueAtTime(480, now)
+    osc.frequency.exponentialRampToValueAtTime(740, now + 0.065)
+
+    const oscGain = ctx.createGain()
+    oscGain.gain.setValueAtTime(0.0001, now)
+    oscGain.gain.exponentialRampToValueAtTime(0.028, now + 0.012)
+    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075)
+
+    osc.connect(oscGain)
+    oscGain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.08)
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Warm muted press-down thud when sticking a guestbook sticker back onto the board.
+ */
+export function playStickerStick(): void {
+  if (!isSoundEnabled()) return
+  try {
+    const ctx = getAudioContext()
+    if (!ctx) return
+    if (ctx.state === "suspended") {
+      void ctx.resume()
+    }
+    const now = ctx.currentTime
+
+    const osc = ctx.createOscillator()
+    osc.type = "triangle"
+    osc.frequency.setValueAtTime(210, now)
+    osc.frequency.exponentialRampToValueAtTime(98, now + 0.075)
+
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.006)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.09)
+
+    // Tiny crisp adhesive pat
+    strikeNote(ctx, 659.25, now + 0.004, 0.018, 0.09)
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Bright joyful sparkle for heart/petal bursts on guestbook stickers.
+ */
+export function playHeartPop(): void {
+  if (!isSoundEnabled()) return
+  try {
+    const ctx = getAudioContext()
+    if (!ctx) return
+    if (ctx.state === "suspended") {
+      void ctx.resume()
+    }
+    const now = ctx.currentTime
+    strikeNote(ctx, 880.0, now, 0.048, 0.22)
+    strikeNote(ctx, 1318.51, now + 0.055, 0.055, 0.32)
+  } catch {
+    // Ignore
+  }
+}

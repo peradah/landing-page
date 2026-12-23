@@ -207,12 +207,25 @@ const DDL_STATEMENTS = [
     likes INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS guestbook_notes (
+    id TEXT PRIMARY KEY NOT NULL,
+    author_name TEXT NOT NULL,
+    message TEXT NOT NULL DEFAULT '',
+    drawing_json TEXT,
+    color TEXT NOT NULL DEFAULT 'cream',
+    rotation INTEGER NOT NULL DEFAULT 0,
+    pos_x INTEGER,
+    pos_y INTEGER,
+    likes INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_guestbook_created ON guestbook_notes (created_at DESC)`,
 ]
 
 const SEED_MARKER_KEY = "__cms_seeded_v1"
 const LOCAL_UNITS_SEED_MARKER_KEY = "__cms_local_units_seeded_v2"
 const CONTACT_SOCIAL_SEED_MARKER_KEY = "__cms_contact_social_updated_v3"
-const BOOTSTRAP_VERSION = 6
+const BOOTSTRAP_VERSION = 8
 
 const globalForBootstrap = globalThis as unknown as {
   __peradahBootstrapPromise?: Promise<void>
@@ -232,6 +245,23 @@ async function runBootstrap() {
   if (!hasParentId) {
     await libsqlClient.execute(
       "ALTER TABLE news_comments ADD COLUMN parent_id TEXT"
+    )
+  }
+
+  // Ensure pos_x / pos_y columns exist on pre-existing guestbook_notes tables
+  const guestbookCols = await libsqlClient.execute(
+    "PRAGMA table_info(guestbook_notes)"
+  )
+  const hasPosX = guestbookCols.rows.some((row) => row.name === "pos_x")
+  if (!hasPosX) {
+    await libsqlClient.execute(
+      "ALTER TABLE guestbook_notes ADD COLUMN pos_x INTEGER"
+    )
+  }
+  const hasPosY = guestbookCols.rows.some((row) => row.name === "pos_y")
+  if (!hasPosY) {
+    await libsqlClient.execute(
+      "ALTER TABLE guestbook_notes ADD COLUMN pos_y INTEGER"
     )
   }
 

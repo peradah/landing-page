@@ -220,3 +220,16 @@ export const newsEngagement = sqliteTable("news_engagement", {
   likes: integer("likes").notNull().default(0),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 })
+
+export const guestbookNotes = sqliteTable("guestbook_notes", {
+  id: text("id").primaryKey(),
+  authorName: text("author_name").notNull(),
+  message: text("message").notNull().default(""),
+  drawingJson: text("drawing_json"),
+  color: text("color").notNull().default("cream"),
+  rotation: integer("rotation").notNull().default(0),
+  posX: integer("pos_x"),
+  posY: integer("pos_y"),
+  likes: integer("likes").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+})

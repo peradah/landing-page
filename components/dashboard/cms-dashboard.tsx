@@ -19,12 +19,14 @@ import {
   Network,
   Settings,
   ShieldCheck,
+  StickyNote,
   UploadCloud,
 } from "lucide-react"
 
 import { AgendaManager } from "@/components/dashboard/agenda-manager"
 import { CommentsManager } from "@/components/dashboard/comments-manager"
 import { GalleryManager } from "@/components/dashboard/gallery-manager"
+import { GuestbookManager } from "@/components/dashboard/guestbook-manager"
 import { MediaLibrary } from "@/components/dashboard/media-library"
 import { NewsManager } from "@/components/dashboard/news-manager"
 import { PengurusManager } from "@/components/dashboard/pengurus-manager"
@@ -61,6 +63,7 @@ type SectionId =
   | "media"
   | "settings"
   | "comments"
+  | "guestbook"
   | "submissions"
   | "users"
 
@@ -91,6 +94,7 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
   const [settings, setSettings] = React.useState(initialData.settings)
   const [media, setMedia] = React.useState(initialData.media)
   const [comments, setComments] = React.useState(initialData.comments)
+  const [guestbook, setGuestbook] = React.useState(initialData.guestbook)
   const [submissions, setSubmissions] = React.useState(initialData.submissions)
   const [users, setUsers] = React.useState(initialData.users)
 
@@ -163,6 +167,12 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
       badge: comments.length > 0 ? comments.length : undefined,
     },
     {
+      id: "guestbook",
+      label: "Buku Tamu",
+      icon: StickyNote,
+      badge: guestbook.length > 0 ? guestbook.length : undefined,
+    },
+    {
       id: "submissions",
       label: "Pesan & Kader",
       icon: Inbox,
@@ -227,6 +237,11 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
       title: "Moderasi Komentar Berita",
       subtitle:
         "Pantau dan hapus komentar atau balasan pembaca pada artikel berita.",
+    },
+    guestbook: {
+      title: "Buku Tamu & Dinding Jejak",
+      subtitle:
+        "Moderasi sticky note dan coretan yang ditempel pengunjung di halaman Buku Tamu.",
     },
     submissions: {
       title: "Kotak Masuk Pesan & Kader",
@@ -566,6 +581,10 @@ export function CmsDashboard({ initialData, currentUser }: CmsDashboardProps) {
 
           {section === "comments" && (
             <CommentsManager items={comments} onItemsChange={setComments} />
+          )}
+
+          {section === "guestbook" && (
+            <GuestbookManager items={guestbook} onItemsChange={setGuestbook} />
           )}
 
           {section === "submissions" && (

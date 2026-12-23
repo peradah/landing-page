@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import {
+  Caveat,
   Cormorant_Garamond,
   Geist_Mono,
   Noto_Serif_Balinese,
@@ -37,6 +38,13 @@ const notoBalinese = Noto_Serif_Balinese({
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+})
+
+const caveatHandwriting = Caveat({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+  variable: "--font-handwriting",
 })
 
 export const metadata: Metadata = {
@@ -164,6 +172,7 @@ export default function RootLayout({
         cormorantGaramond.variable,
         notoBalinese.variable,
         fontMono.variable,
+        caveatHandwriting.variable,
         "font-sans"
       )}
     >

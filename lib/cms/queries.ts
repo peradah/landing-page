@@ -11,6 +11,7 @@ import {
   type CmsSubmissionRecord,
   type CmsUserRecord,
   type DashboardBootstrapPayload,
+  type GuestbookNoteRecord,
   type NewsCommentRecord,
   type SiteContentSettings,
 } from "@/lib/cms/types"
@@ -19,6 +20,7 @@ import { ensureDatabaseReady } from "@/lib/db/bootstrap"
 import {
   agendas,
   galleryItems,
+  guestbookNotes,
   localUnits,
   mediaAssets,
   news,
@@ -32,6 +34,11 @@ import {
   user as userTable,
 } from "@/lib/db/schema"
 import { getInitials } from "@/lib/format"
+import {
+  GUESTBOOK_COLOR_KEYS,
+  parseGuestbookPayload,
+  type GuestbookNoteColor,
+} from "@/lib/guestbook"
 import type { LocalUnitCategory, LocalUnitOfficer } from "@/lib/jejaring-data"
 import type { GalleryFilterKey } from "@/lib/peradah-data"
 import type { OrgPerson, OrgTier } from "@/lib/pengurus-tree-data"
@@ -178,6 +185,42 @@ export async function getNewsLikesBySlug(slug: string): Promise<number> {
     .limit(1)
 
   return rows[0]?.likes ?? 0
+}
+
+export async function getGuestbookNotes(): Promise<GuestbookNoteRecord[]> {
+  await ensureDatabaseReady()
+  const rows = await db
+    .select()
+    .from(guestbookNotes)
+    .orderBy(desc(guestbookNotes.createdAt))
+
+  return rows.map((row, index) => {
+    // Deterministic scattered fallback coordinates for older rows
+    const col = index % 3
+    const rowIdx = Math.floor(index / 3)
+    const defaultX = 10 + col * 28 + ((index * 7) % 8)
+    const defaultY = 12 + (rowIdx % 3) * 26 + ((index * 5) % 8)
+
+    const payload = parseGuestbookPayload(row.drawingJson)
+
+    return {
+      id: row.id,
+      authorName: row.authorName,
+      message: row.message,
+      strokes: payload.strokes,
+      color: GUESTBOOK_COLOR_KEYS.includes(row.color as GuestbookNoteColor)
+        ? (row.color as GuestbookNoteColor)
+        : "cream",
+      style: payload.style,
+      shape: payload.shape,
+      stamp: payload.stamp,
+      rotation: row.rotation,
+      posX: typeof row.posX === "number" ? row.posX : defaultX,
+      posY: typeof row.posY === "number" ? row.posY : defaultY,
+      likes: row.likes,
+      createdAt: row.createdAt.toISOString(),
+    }
+  })
 }
 
 export async function getAgendas(): Promise<CmsAgendaRecord[]> {
@@ -433,6 +476,7 @@ export async function getDashboardBootstrapData(options?: {
     media,
     allSubmissions,
     allComments,
+    allGuestbook,
     users,
   ] = await Promise.all([
     getAllNews({ includeDrafts: true }),
@@ -445,6 +489,7 @@ export async function getDashboardBootstrapData(options?: {
     getMediaLibrary(),
     getSubmissions(),
     getAllNewsComments(),
+    getGuestbookNotes(),
     options?.includeUsers ? getCmsUsers() : Promise.resolve([]),
   ])
 
@@ -460,6 +505,7 @@ export async function getDashboardBootstrapData(options?: {
     media,
     submissions: allSubmissions,
     comments: allComments,
+    guestbook: allGuestbook,
     users,
   }
 }
